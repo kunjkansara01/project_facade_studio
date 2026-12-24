@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { api, download } from './api';
+import { executeAgent } from './agentExecution';
 import { RegionEditor } from './editor';
-import { stateChanged } from './model';
+import { isOpening, stateChanged } from './model';
 import { Dashboard, EstimateScreen, MaterialsScreen, PreviewScreen, ReportScreen, UploadScreen } from './screens';
 import { Brand, Button, Dialog, Icon } from './ui';
+import { VoiceAssistant } from './VoiceAssistant';
 import './styles.css';
 
 const steps = [
@@ -35,6 +37,8 @@ function App() {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  const voiceUndo = useRef(null);
   const lock = useRef(false);
   const main = useRef(null);
   const dirty = Boolean(draft && saved && stateChanged(draft, saved));
@@ -79,11 +83,19 @@ function App() {
     setSaved(project);
     setDraft(project);
     if (destination !== undefined) {
+      if (project.id !== draft?.id) {
+        setVoiceOpen(false);
+        voiceUndo.current = null;
+      }
       setStep(destination);
       setSelected(null);
       setEstimate(null);
       window.scrollTo(0, 0);
     }
+    rememberProject(project);
+  }
+
+  function rememberProject(project) {
     const summary = { id: project.id, name: project.name, variant_of: project.variant_of,
       has_image: Boolean(project.image), updated_at: project.updated_at };
     setProjects(previous => [summary, ...previous.filter(row => row.id !== summary.id)]
@@ -112,6 +124,8 @@ function App() {
       setDraft(null);
       setSaved(null);
       setEstimate(null);
+      setVoiceOpen(false);
+      voiceUndo.current = null;
       window.scrollTo(0, 0);
     });
   }
@@ -121,6 +135,9 @@ function App() {
     run(destination > 3 ? 'Calculating estimate…' : 'Saving project…', async () => {
       const project = await save();
       if (destination > 3) setEstimate(await api.estimate(project.id));
+      if (destination === 2 && !project.regions.some(region => region.id === selected && !isOpening(region.category))) {
+        setSelected(project.regions.find(region => !isOpening(region.category))?.id ?? null);
+      }
       setStep(destination);
       window.scrollTo(0, 0);
       requestAnimationFrame(() => main.current?.focus());
@@ -153,6 +170,7 @@ function App() {
   }
 
   function update(patch) {
+    voiceUndo.current = null;
     setDraft(current => ({ ...current, ...patch }));
     setEstimate(null);
     setNotice('');
@@ -206,12 +224,40 @@ function App() {
     setNotice('Report downloaded.');
   });
 
+  function command(transcript) {
+    return run('Running assistant command…', async () => {
+      try {
+        return await executeAgent(transcript, {
+          draft, saved, selection: selected, catalogue, estimate, history: voiceUndo.current,
+          names: projects.map(project => project.name),
+        }, {
+          save: api.save,
+          preview: api.preview,
+          estimate: api.estimate,
+          duplicate: api.duplicate,
+          get: api.get,
+          adopt,
+          remember: history => { voiceUndo.current = history; },
+          showVariant: rememberProject,
+          showEstimate: setEstimate,
+          showStep: setStep,
+          select: setSelected,
+          report: async id => download(await api.report(id), 'facade-studio-estimate.pdf'),
+        });
+      } catch (reason) {
+        return { messages: [reason.message || 'The command could not be completed.'], failures: 1 };
+      }
+    });
+  }
+
   return <>
     <header className="topbar">
       <div className="topbar-inner">
         <Brand onClick={dashboard} />
         <div className="topbar-actions">
           <Button icon="grid" variant="quiet" onClick={dashboard} disabled={Boolean(busy)}>Projects</Button>
+          {draft && <Button icon="mic" className="voice-open" aria-label="Open Facade Voice Assistant" aria-expanded={voiceOpen}
+            onClick={() => setVoiceOpen(true)} disabled={Boolean(busy)}>Assistant</Button>}
           {draft ? <Button icon="check" variant="primary" disabled={Boolean(busy) || !dirty}
             onClick={() => run('Saving project…', async () => { await save(); setNotice('Project saved.'); })}>Save project</Button> :
             <Button icon="plus" variant="primary" disabled={Boolean(busy)} onClick={() => setDialog({ kind: 'new' })}>New project</Button>}
@@ -251,7 +297,7 @@ function App() {
             catalogue={catalogue} updateRegion={updateRegion} />}
           {step === 3 && <PreviewScreen draft={draft} preview={preview} catalogue={catalogue} projects={projects}
             generate={generate} duplicate={() => setDialog({ kind: 'variant' })} goMaterials={() => go(2)} onOpen={id => open(id, 3)} />}
-          {step === 4 && <EstimateScreen draft={draft} estimate={estimate} updateRegion={updateRegion} catalogue={catalogue}
+          {step === 4 && <EstimateScreen draft={draft} estimate={estimate} updateRegion={updateRegion} catalogue={catalogue} selected={selected}
             onReference={reference => update({ reference })} calculate={calculate} />}
           {step === 5 && <ReportScreen draft={draft} preview={preview} estimate={estimate} onDownload={report} toPreview={() => go(3)} />}
           <div className="workflow-footer">
@@ -263,6 +309,11 @@ function App() {
           onOpen={open} onSample={sample => run('Opening sample home…', () => startSample(sample))} />}
       </div>
     </main>
+    {draft && <VoiceAssistant key={draft.id} project={draft} selected={draft.regions.find(region => region.id === selected)}
+      busy={busy} open={voiceOpen} onClose={() => {
+        setVoiceOpen(false);
+        requestAnimationFrame(() => document.querySelector('.voice-open')?.focus());
+      }} onCommand={command} />}
     <footer className="site-footer"><span>Facade Studio</span><a href="/docs" target="_blank" rel="noreferrer">API documentation <span aria-hidden="true">↗</span></a></footer>
     {dialog && (dialog.kind === 'replace' ? <Dialog title="Replace the photograph?" onClose={() => setDialog(null)}>
       <p>Replacing this photo clears the region outlines, material assignments and calibration for this design.</p>

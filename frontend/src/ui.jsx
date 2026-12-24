@@ -19,6 +19,7 @@ const paths = {
   copy: 'M8 8h12v12H8zM4 16V4h12',
   grid: 'M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z',
   folder: 'M3 6h7l2 3h9v10H3z',
+  mic: 'M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0V6Zm-3 5v1a6 6 0 0 0 12 0v-1m-6 7v3m-3 0h6',
 };
 
 export function Icon({ name, size = 20 }) {

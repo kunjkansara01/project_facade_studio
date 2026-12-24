@@ -5,8 +5,8 @@ Run on Windows with Python 3.12.10, FastAPI 0.165.1, Pillow 13.0.0, NumPy 2.5.5,
 | Suite | Result | Coverage |
 |---|---|---|
 | Backend engine and API | 16 tests passed, including two real-photo subcases | Polygon bounds and crossings, 159 sq ft net wall, overlap priority, calibration, railing projection, overrides, paint and tile formulas, rates, supplies and labour, upload validation, original byte preservation, revision conflicts, variants, reports |
-| Frontend unit tests | 3 tests passed | Coordinate normalization, material snapshot inputs, and dirty-state detection |
-| Playwright browser suite | 2 tests passed in Google Chrome | Desktop upload, region drawing and vertex drag, undo, material filtering and assignment, preview, reference, rate recalculation, reopening, rename, and PDF download. Narrow viewport variant switching, running-foot override, and PDF download. |
+| Frontend unit tests | 11 tests passed | Coordinate normalization, material snapshot inputs, dirty-state detection, intent parsing, compound ordering, validation, save and undo history, failed API calls, and missing measurements |
+| Playwright browser suite | 4 tests passed in Google Chrome | Two core renovation walkthroughs and two assistant walkthroughs. Verified typed commands, region selection, confirmed saves, rate changes, estimate and preview refresh, undo, variants, PDF download, ambiguity, invalid inputs, live transcript UI, simulated microphone errors, and project context reset. |
 | Production build and HTTP smoke | Passed | React compiled successfully. Uvicorn served the dashboard, health endpoint, and local OpenAPI schema. |
 
 The first API run exposed an argument-order error in the estimate endpoint. It was fixed and the full suite was rerun. Early Playwright runs exposed an imprecise select locator and a Windows loopback port collision. The locator now uses its accessible combobox role. The test port is configurable.
@@ -19,6 +19,10 @@ The first API run exposed an argument-order error in the estimate endpoint. It w
 | Two-storey residence | PNG encoding of the licensed photo, painted upper wall, tile fascia, two pillars, glass railing with manual running footage, opening exclusions, preview outside-mask pixel equality, saved design and parsed PDF | INR 53,856.23. [Estimate JSON](../sample_data/examples/two-storey/estimate.json) · [Preview](../sample_data/examples/two-storey/preview.png) · [PDF](../sample_data/examples/two-storey/report.pdf) |
 
 Both PDFs were parsed for the expected project name, images, matching grand total and assumptions. The one-page bungalow report and both pages of the two-storey report were rendered with Poppler and visually checked. The sample rate and dimension inputs are illustrative.
+
+## Voice assistant verification
+
+Assistant tests used real local project API requests and a temporary SQLite database. Speech recognition events were injected to check permission denial, service failure, silence, incomplete transcripts, and final transcript execution. That test mode uses neither a physical microphone nor a transcription provider. Spoken playback requires a local English voice and was outside the automated audio verification. [Voice assistant](VOICE_ASSISTANT.md)
 
 ## Reproduce
 

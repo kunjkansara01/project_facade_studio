@@ -124,6 +124,10 @@ sequenceDiagram
     end
 ```
 
+## Voice command layer
+
+The [voice assistant architecture](VOICE_ASSISTANT.md#architecture-and-state) describes the optional browser input layer over the same FastAPI project, preview, estimate, and report routes.
+
 ## Optional segmentation design
 
 ```mermaid

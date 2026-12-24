@@ -16,6 +16,8 @@
 
 ## Prototype operation
 
+- English voice commands use browser-provided recognition where available. The browser may require a network speech service. Text commands work independently of speech recognition. Browser regression tests use simulated recognition events. [Voice assistant limits and privacy](VOICE_ASSISTANT.md#speech-recognition-and-privacy)
+
 - Data is local to one installation. Users on the same machine share the application's project list. Revision checks protect against stale saves, and variants isolate editable project state. Public or shared deployment requires accounts and resource ownership checks.
 - Project deletion and obsolete-original cleanup are outside the prototype. Replacing a photo clears its design while immutable source bytes remain in local SQLite.
 - Direct report downloads are generated from the saved project revision. Preview and owner maps are cached. Downloaded PDFs and estimates can be retained independently outside the app.

@@ -9,3 +9,4 @@
 - Exercised the engine and API against the formula examples and two licensed photo scenarios. Fixed an estimate endpoint argument-order error, then reran the backend suite.
 - Verified both Playwright walkthroughs on desktop and a 390-pixel viewport, including successful downloads. Corrected a selector and made the test port configurable after Windows port collisions. All three frontend unit tests passed.
 - Generated two example reports and visually reviewed all final pages. Captured browser screenshots, documented scope and model feasibility, and prepared the local Git repository.
+- Added the Facade Voice Assistant over the existing project and estimation services, with English browser speech input, typed commands, validated edits, and browser-session undo. Added parser and executor tests and Chrome walkthroughs for state persistence, PDF downloads, and simulated speech errors.

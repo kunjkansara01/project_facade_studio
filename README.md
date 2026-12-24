@@ -52,6 +52,10 @@ Set the variables in the shell or copy `.env.example` to `.env` and add `--env-f
 5. In **Estimate**, set two photo points and enter their actual or assumed distance. Open a region row to enter its net area or length directly, or to edit rates, coverage, coats, and wastage. Recalculate and review pending measurements before reporting.
 6. Use **Save project** or continue through the workflow. Return to **Projects** to reopen a design. Use **Report** to download the selected project as a PDF.
 
+### Facade Voice Assistant
+
+Open a project and select **Assistant**. Type “List regions” or select **Start listening** to speak an English command. Try “Select the main wall”, “Change it to beige”, then “Calculate the total cost”. The assistant uses the same project and estimator as the manual controls. [Command list, privacy details and setup](documentation/VOICE_ASSISTANT.md)
+
 ![Actual region editor screenshot](documentation/screenshots/regions.png)
 
 ![Actual before-and-after comparison](documentation/screenshots/preview.png)

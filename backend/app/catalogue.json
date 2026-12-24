@@ -2,6 +2,7 @@
   {
     "id": "sage",
     "name": "Sage Wash",
+    "voice_aliases": ["sage green", "green", "sage paint"],
     "category": "Paint",
     "description": "Muted green weatherproof paint.",
     "color": "#9da889",
@@ -27,6 +28,7 @@
   {
     "id": "lime",
     "name": "Warm Limestone",
+    "voice_aliases": ["beige", "cream", "off white"],
     "category": "Paint",
     "description": "Warm off-white exterior paint.",
     "color": "#e1ceb1",
@@ -50,8 +52,27 @@
     ]
   },
   {
+    "id": "ivory",
+    "name": "Ivory Exterior Paint",
+    "voice_aliases": ["white", "ivory"],
+    "category": "Paint",
+    "description": "Soft white weatherproof exterior paint.",
+    "color": "#eee9df",
+    "texture": "paint",
+    "unit": "L",
+    "coverage": 100,
+    "material_rate": 350,
+    "labour_rate": 20,
+    "waste": 10,
+    "coats": 2,
+    "basis": "sq ft",
+    "whole": false,
+    "compatible": ["wall", "balcony", "pillar", "parapet", "gate", "roof", "other"]
+  },
+  {
     "id": "stone",
     "name": "Splitface Sandstone",
+    "voice_aliases": ["stone cladding", "sandstone"],
     "category": "Stone cladding",
     "description": "Staggered natural stone with warm mineral tones.",
     "color": "#b19c7e",
@@ -73,6 +94,24 @@
       "roof",
       "other"
     ]
+  },
+  {
+    "id": "grey-stone",
+    "name": "Grey Slate Cladding",
+    "voice_aliases": ["grey stone cladding", "gray stone cladding", "grey", "gray"],
+    "category": "Stone cladding",
+    "description": "Cool grey staggered slate cladding.",
+    "color": "#818382",
+    "texture": "stone",
+    "unit": "sq ft",
+    "coverage": 1,
+    "material_rate": 180,
+    "labour_rate": 50,
+    "waste": 10,
+    "coats": 1,
+    "basis": "sq ft",
+    "whole": false,
+    "compatible": ["wall", "balcony", "pillar", "parapet", "gate", "roof", "other"]
   },
   {
     "id": "tile",

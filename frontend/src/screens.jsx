@@ -168,7 +168,7 @@ const settings = [
   ['coats', 'Coats', 1, 12],
 ];
 
-export function EstimateScreen({ draft, estimate, updateRegion, onReference, calculate, catalogue }) {
+export function EstimateScreen({ draft, estimate, updateRegion, onReference, calculate, catalogue, selected }) {
   const [expanded, setExpanded] = useState(null);
   const regions = draft.regions.filter(region => !isOpening(region.category));
   return <>
@@ -181,7 +181,7 @@ export function EstimateScreen({ draft, estimate, updateRegion, onReference, cal
       {regions.map(region => {
         const record = estimate?.rows.find(item => item.region_id === region.id);
         const material = catalogue.find(item => item.id === region.assignment?.material_id);
-        return <div className="estimate-region" key={region.id}>
+        return <div className={region.id === selected ? 'estimate-region voice-selected' : 'estimate-region'} key={region.id}>
           <button type="button" className="estimate-toggle" aria-expanded={expanded === region.id}
             onClick={() => setExpanded(expanded === region.id ? null : region.id)}>
             <span><strong>{region.name}</strong><small>{record?.method || types[region.category]}</small></span>

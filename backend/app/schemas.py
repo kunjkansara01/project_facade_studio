@@ -37,6 +37,7 @@ class Material(MaterialInputs):
     basis: Literal["sq ft", "running ft"]
     whole: bool
     compatible: list[Category]
+    voice_aliases: list[str] = Field(default_factory=list)
 
 
 class Assignment(Input):
