@@ -81,6 +81,9 @@ export function parseNumber(input) {
 }
 
 function parseClause(clause) {
+  const wantsFinishHelp = /\b(?:finish(?:es)?|materials?)\b/i.test(clause) &&
+    /\b(?:unable|cannot|can't|couldn't|help|how (?:do|can)|won't|not able)\b/i.test(clause);
+  if (wantsFinishHelp) return { intent: 'finish_help' };
   const budget = clause.match(/^(?:check|compare|keep (?:it|the cost)) (?:against |under |below |within )?(?:a |the )?(?:budget (?:of )?)?(.+)$/i);
   if (budget && Number.isFinite(parseNumber(budget[1]))) return { intent: 'compare_budget', amount: parseNumber(budget[1]) };
   const theme = clause.match(/^(?:apply|try) (?:a |the )?(modern|minimalist|contemporary|classic|premium|industrial|budget-friendly|natural|earthy) (?:design|theme|style)$/i);
@@ -233,6 +236,16 @@ function costMessage(result, detail) {
 const defaultDestinations = { generate_preview: 3, calculate_estimate: 4, get_cost_breakdown: 4, download_report: 5 };
 
 const tools = {
+  finish_help: ({ project, selection, catalogue }) => {
+    if (!project.image) return { step: 0, message: 'Upload an exterior photo before choosing finishes.' };
+    const surfaces = project.regions.filter(region => !isOpening(region.category));
+    if (!surfaces.length) return { step: 1, message: 'Trace or label a region as a surface, such as a wall or railing. Window and door openings don’t take finishes.' };
+    const region = surfaces.find(item => item.id === selection) || (surfaces.length === 1 ? surfaces[0] : null);
+    if (!region) return { step: 2, message: 'Which surface would you like to finish? Choose one in Materials or say “Select ' + surfaces[0].name + '”.' };
+    const compatible = catalogue.filter(item => item.compatible.includes(region.category));
+    if (!compatible.length) return { step: 2, selection: region.id, message: 'The catalogue is unavailable or has no compatible finish for ' + region.name + '.' };
+    return { step: 2, selection: region.id, message: 'Opened Materials for ' + region.name + '. Choose a compatible finish there, or say “Apply ' + compatible[0].name + '”.' };
+  },
   labour_costs: () => ({ operation: 'estimate', view: 'labour', step: 4 }),
   largest_material_cost: () => ({ operation: 'estimate', view: 'material', step: 4 }),
   apply_theme: ({ project, catalogue }, action) => {

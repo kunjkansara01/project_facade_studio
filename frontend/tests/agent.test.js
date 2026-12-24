@@ -13,6 +13,19 @@ const project = {
 const state = { project, catalogue, selection: 'wall' };
 const action = text => parseCommand(text)[0];
 
+test('finish troubleshooting opens compatible materials for a sole custom-named region', () => {
+  const custom = { ...project.regions[0], name: 'Region1' };
+  const context = { ...state, selection: null, project: { ...project, image: {}, regions: [custom] } };
+  const help = registeredAction(context, action('I am unable to select any exterior finishes'));
+  assert.equal(help.step, 2);
+  assert.equal(help.selection, custom.id);
+  assert.match(help.message, /Opened Materials for Region1.*Apply Sage Wash/);
+  const opening = registeredAction({ ...context, project: { ...context.project, regions: [{ ...custom, category: 'window' }] } },
+    action('I am unable to select any exterior finishes'));
+  assert.equal(opening.step, 1);
+  assert.match(opening.message, /openings don’t take finishes/);
+});
+
 test('English transcripts produce ordered structured actions', () => {
   const parsed = parseCommand('Paint the main walls white, add stone cladding to the balcony and calculate the total cost.');
   assert.deepEqual(parsed.map(item => item.intent), ['change_color', 'apply_material', 'calculate_estimate']);
