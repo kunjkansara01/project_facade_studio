@@ -1,0 +1,135 @@
+{
+  "name": "California bungalow",
+  "regions": [
+    {
+      "id": "27cc9e7d-fb5b-5eeb-b084-8fba82e6707b",
+      "name": "Front gable wall",
+      "category": "wall",
+      "points": [
+        [
+          0.275,
+          0.409
+        ],
+        [
+          0.337,
+          0.329
+        ],
+        [
+          0.356,
+          0.281
+        ],
+        [
+          0.45,
+          0.229
+        ],
+        [
+          0.539,
+          0.177
+        ],
+        [
+          0.593,
+          0.207
+        ],
+        [
+          0.634,
+          0.285
+        ],
+        [
+          0.672,
+          0.448
+        ],
+        [
+          0.258,
+          0.455
+        ]
+      ],
+      "assignment": {
+        "material_id": "sage",
+        "inputs": {
+          "coverage": 100.0,
+          "material_rate": 350.0,
+          "labour_rate": 20.0,
+          "waste": 10.0,
+          "coats": 2
+        }
+      },
+      "override": null
+    },
+    {
+      "id": "f7d93856-0fce-5e7f-9a5d-e5741f4482d1",
+      "name": "Porch skirt",
+      "category": "wall",
+      "points": [
+        [
+          0.268,
+          0.632
+        ],
+        [
+          0.444,
+          0.623
+        ],
+        [
+          0.422,
+          0.681
+        ],
+        [
+          0.376,
+          0.721
+        ],
+        [
+          0.271,
+          0.728
+        ]
+      ],
+      "assignment": {
+        "material_id": "stone",
+        "inputs": {
+          "coverage": 1.0,
+          "material_rate": 180.0,
+          "labour_rate": 50.0,
+          "waste": 10.0,
+          "coats": 1
+        }
+      },
+      "override": null
+    },
+    {
+      "id": "67b57b8d-43f2-50a7-8c8c-1d7a5cb2cc4f",
+      "name": "Gable window",
+      "category": "window",
+      "points": [
+        [
+          0.441,
+          0.237
+        ],
+        [
+          0.553,
+          0.237
+        ],
+        [
+          0.553,
+          0.33
+        ],
+        [
+          0.441,
+          0.33
+        ]
+      ],
+      "assignment": null,
+      "override": null
+    }
+  ],
+  "reference": {
+    "start": [
+      0.613,
+      0.471
+    ],
+    "end": [
+      0.676,
+      0.471
+    ],
+    "feet": 3.0,
+    "method": "assumed",
+    "label": "Front door width"
+  }
+}

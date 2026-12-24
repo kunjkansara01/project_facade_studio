@@ -1,0 +1,74 @@
+{
+  "rows": [
+    {
+      "region_id": "27cc9e7d-fb5b-5eeb-b084-8fba82e6707b",
+      "region": "Front gable wall",
+      "category": "wall",
+      "measurement": 109.15786500961042,
+      "basis": "sq ft",
+      "method": "Assumption-based estimate",
+      "material": "Sage Wash",
+      "material_id": "sage",
+      "material_category": "Paint",
+      "unit": "L",
+      "coverage": 100.0,
+      "coats": 2,
+      "waste": 10.0,
+      "material_rate": 350.0,
+      "labour_rate": 20.0,
+      "base_quantity": 2.1831573001922084,
+      "quantity": 2.401473030211429,
+      "allowance": 0.21831573001922083,
+      "material_cost": 840.52,
+      "labour_cost": 2183.16,
+      "total": 3023.68
+    },
+    {
+      "region_id": "f7d93856-0fce-5e7f-9a5d-e5741f4482d1",
+      "region": "Porch skirt",
+      "category": "wall",
+      "measurement": 24.263550635097747,
+      "basis": "sq ft",
+      "method": "Assumption-based estimate",
+      "material": "Splitface Sandstone",
+      "material_id": "stone",
+      "material_category": "Stone cladding",
+      "unit": "sq ft",
+      "coverage": 1.0,
+      "coats": 1,
+      "waste": 10.0,
+      "material_rate": 180.0,
+      "labour_rate": 50.0,
+      "base_quantity": 24.263550635097747,
+      "quantity": 26.68990569860752,
+      "allowance": 2.426355063509775,
+      "material_cost": 4804.18,
+      "labour_cost": 1213.18,
+      "total": 6017.36
+    }
+  ],
+  "categories": [
+    {
+      "category": "Paint",
+      "material_cost": 840.52,
+      "labour_cost": 2183.16,
+      "total": 3023.68
+    },
+    {
+      "category": "Stone cladding",
+      "material_cost": 4804.18,
+      "labour_cost": 1213.18,
+      "total": 6017.36
+    }
+  ],
+  "grand_total": 9041.04,
+  "currency": "INR",
+  "scale": 0.04650297619047615,
+  "warnings": [],
+  "assumptions": [
+    "A single photo estimates visible surfaces on the reference plane. Perspective, depth and hidden faces can change true measurements.",
+    "Manual overrides are final net installation measurements. Subtract openings and overlaps before entering a manual measurement.",
+    "Illustrative INR rates. Tax, scaffolding, transport, contingency and site-specific costs are excluded.",
+    "Conceptual preview and advisory estimate. Verify dimensions and rates on site before procurement."
+  ]
+}

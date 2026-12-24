@@ -1,0 +1,263 @@
+{
+  "name": "Two-storey residence",
+  "regions": [
+    {
+      "id": "f4f34ced-1179-527e-9243-3e599d9acaef",
+      "name": "Upper wall",
+      "category": "wall",
+      "points": [
+        [
+          0.321,
+          0.321
+        ],
+        [
+          0.678,
+          0.321
+        ],
+        [
+          0.678,
+          0.443
+        ],
+        [
+          0.321,
+          0.443
+        ]
+      ],
+      "assignment": {
+        "material_id": "lime",
+        "inputs": {
+          "coverage": 100.0,
+          "material_rate": 350.0,
+          "labour_rate": 20.0,
+          "waste": 10.0,
+          "coats": 2
+        }
+      },
+      "override": null
+    },
+    {
+      "id": "92acee27-40d3-5ab5-85d3-d37561f2a55a",
+      "name": "Balcony fascia",
+      "category": "balcony",
+      "points": [
+        [
+          0.321,
+          0.518
+        ],
+        [
+          0.676,
+          0.518
+        ],
+        [
+          0.676,
+          0.54
+        ],
+        [
+          0.321,
+          0.54
+        ]
+      ],
+      "assignment": {
+        "material_id": "tile",
+        "inputs": {
+          "coverage": 4.0,
+          "material_rate": 480.0,
+          "labour_rate": 40.0,
+          "waste": 10.0,
+          "coats": 1
+        }
+      },
+      "override": null
+    },
+    {
+      "id": "3e4742fb-ef96-55fb-9199-b7e05553b367",
+      "name": "Balcony railing",
+      "category": "railing",
+      "points": [
+        [
+          0.321,
+          0.444
+        ],
+        [
+          0.677,
+          0.444
+        ],
+        [
+          0.677,
+          0.498
+        ],
+        [
+          0.321,
+          0.498
+        ]
+      ],
+      "assignment": {
+        "material_id": "glass",
+        "inputs": {
+          "coverage": 1.0,
+          "material_rate": 1200.0,
+          "labour_rate": 200.0,
+          "waste": 0.0,
+          "coats": 1
+        }
+      },
+      "override": 28.0
+    },
+    {
+      "id": "67a31f7b-3109-57c7-9175-e3537729e5dd",
+      "name": "Left central pillar",
+      "category": "pillar",
+      "points": [
+        [
+          0.429,
+          0.319
+        ],
+        [
+          0.441,
+          0.319
+        ],
+        [
+          0.441,
+          0.79
+        ],
+        [
+          0.429,
+          0.79
+        ]
+      ],
+      "assignment": {
+        "material_id": "texture",
+        "inputs": {
+          "coverage": 1.0,
+          "material_rate": 90.0,
+          "labour_rate": 30.0,
+          "waste": 8.0,
+          "coats": 1
+        }
+      },
+      "override": null
+    },
+    {
+      "id": "79091ee8-6cf6-585d-9a5b-f116866c7763",
+      "name": "Right central pillar",
+      "category": "pillar",
+      "points": [
+        [
+          0.555,
+          0.319
+        ],
+        [
+          0.568,
+          0.319
+        ],
+        [
+          0.568,
+          0.802
+        ],
+        [
+          0.555,
+          0.802
+        ]
+      ],
+      "assignment": {
+        "material_id": "texture",
+        "inputs": {
+          "coverage": 1.0,
+          "material_rate": 90.0,
+          "labour_rate": 30.0,
+          "waste": 8.0,
+          "coats": 1
+        }
+      },
+      "override": null
+    },
+    {
+      "id": "14e21ed8-6fab-548a-b32c-24fa7a571a99",
+      "name": "Upper left window",
+      "category": "window",
+      "points": [
+        [
+          0.365,
+          0.321
+        ],
+        [
+          0.417,
+          0.321
+        ],
+        [
+          0.417,
+          0.443
+        ],
+        [
+          0.365,
+          0.443
+        ]
+      ],
+      "assignment": null,
+      "override": null
+    },
+    {
+      "id": "92572b57-9ccc-5b43-9580-c5be535fb720",
+      "name": "Upper centre doors",
+      "category": "door",
+      "points": [
+        [
+          0.467,
+          0.324
+        ],
+        [
+          0.541,
+          0.324
+        ],
+        [
+          0.541,
+          0.443
+        ],
+        [
+          0.467,
+          0.443
+        ]
+      ],
+      "assignment": null,
+      "override": null
+    },
+    {
+      "id": "f37354d9-3002-5a77-8fa2-33d14125b509",
+      "name": "Upper right window",
+      "category": "window",
+      "points": [
+        [
+          0.591,
+          0.324
+        ],
+        [
+          0.64,
+          0.324
+        ],
+        [
+          0.64,
+          0.443
+        ],
+        [
+          0.591,
+          0.443
+        ]
+      ],
+      "assignment": null,
+      "override": null
+    }
+  ],
+  "reference": {
+    "start": [
+      0.467,
+      0.634
+    ],
+    "end": [
+      0.536,
+      0.634
+    ],
+    "feet": 6.0,
+    "method": "assumed",
+    "label": "Double door width"
+  }
+}
