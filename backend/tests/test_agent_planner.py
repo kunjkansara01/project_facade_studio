@@ -3,11 +3,17 @@ import unittest
 from io import BytesIO
 from unittest.mock import patch
 
-from app.agent_planner import PlanningRequest, Proposal, plan
+from app.agent_planner import PlanningRequest, Proposal, complete_outputs, plan
 from pydantic import ValidationError
 
 
 class PlannerTests(unittest.TestCase):
+    def test_explicit_preview_is_restored_before_estimate(self):
+        proposal = Proposal.model_validate({"actions": [{"intent": "apply_material", "material": "Stone"},
+                                                        {"intent": "calculate_estimate"}]})
+        complete_outputs(proposal, "Apply stone, show a preview and give me the total cost")
+        self.assertEqual([item.intent for item in proposal.actions], ["apply_material", "generate_preview", "calculate_estimate"])
+
     def test_structured_actions_and_bounded_retry(self):
         answer = json.dumps({"actions": [{"intent": "select_region", "region": "Balcony"}]})
         with patch("app.agent_planner.LOCAL.open", side_effect=[

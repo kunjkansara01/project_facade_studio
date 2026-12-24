@@ -12,7 +12,7 @@ The first assistant already had browser speech, region selection, catalogue reso
 | Measurement and rates | Project save and estimator | Net area and length, existing reference, rates, coverage and waste | Implemented | Existing engine and assistant tests |
 | Budget and alternatives | Backend estimator | Compare stated budget, quote alternatives for one region, use numbered option | Implemented for measured regions | Integration fixture and unit coverage |
 | Reporting | Preview, estimate and PDF APIs | Preview, estimate, breakdown, download, undo | Implemented | Core and assistant browser workflows |
-| Structured model planning | Local Ollama HTTP API | Validated plan proposal | Implemented | Mocked provider; live model check blocked by approval review |
+| Structured model planning | Local Ollama HTTP API | Validated plan proposal | Implemented | Live CPU Qwen smoke test and mocked provider failures |
 | Offline speech and automatic geometry | Browser recognition and manual editor | Speech or text, guide to editor | Browser voice retained | Mocked speech events |
 
 ```mermaid
@@ -34,7 +34,7 @@ flowchart LR
 
 ## Provider and control
 
-The provider uses the Ollama loopback chat endpoint. Set `FACADE_AGENT_MODEL` to an installed model, or set it to an empty string to disable model requests. The default is `qwen3:4b-instruct`, whose local manifest was found alongside Qwen 2.5 7B and Qwen 3 1.7B. GPU inspection reported an RTX 5050 with 8,151 MiB total VRAM and 7,888 MiB free at inspection. Live inference was not verified. The production backend uses its existing Python runtime and no additional Python packages.
+The provider uses the Ollama loopback chat endpoint. Set `FACADE_AGENT_MODEL` to an installed model, or set it to an empty string to disable model requests. The verified default is `qwen3:1.7b` with `FACADE_AGENT_GPU_LAYERS=0`. The 4B GPU configuration timed out. GPU inspection reported an RTX 5050 with 8,151 MiB total VRAM and 7,888 MiB free at inspection. The production backend uses its existing Python runtime. The model returns JSON, and Pydantic validates the proposal before the client can execute it.
 
 Only unresolved requests go to the model. The app provides up to three recent user commands, current selection, bounded saved region labels and finish metadata. It sends no photo, polygon coordinates, project database, secrets, or raw recordings. The remote API environment credential was not used. Ollama output is a proposal validated against the schema and dispatched only through known tools. Request limits, one concurrent model call, bounded retry, cancellation before the next action, and revisioned saves protect execution. An in-flight save may finish after cancellation.
 

@@ -5,7 +5,7 @@
 - **How does the model change a project?** It proposes a bounded plan. Pydantic validates the intent and fields, the browser resolves project entities, and the existing revisioned API performs the write.
 - **What happens if the local model is down?** Known commands use the deterministic fast path. Unresolved requests remain in the assistant with a fallback message.
 - **How is a cheaper alternative priced?** The server substitutes each compatible finish for the selected measured region and calls the existing estimator. The result is scoped to the current revision.
-- **What did you verify about the model?** I inspected the installed model manifests and GPU. Automated tests used injected model responses. Live Qwen inference remains unverified because the approval review was unavailable at test time.
+- **What did you verify about the model?** I inspected the installed models and GPU. The 4B GPU request timed out. The CPU-based 1.7B model produced a validated proposal in a live smoke test, and the browser suite exercised injected proposals against the existing services.
 
 ## 30-second introduction
 

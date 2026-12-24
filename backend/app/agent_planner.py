@@ -1,9 +1,10 @@
 """Local language planning. Proposals carry no execution privileges."""
 import json
 import os
+import re
 from pathlib import Path
 from threading import BoundedSemaphore
-from typing import Literal
+from typing import Literal, get_args
 from urllib.error import URLError
 from urllib.request import ProxyHandler, Request, build_opener
 
@@ -67,8 +68,27 @@ LOCAL = build_opener(ProxyHandler({}))
 CAPACITY = BoundedSemaphore(1)
 
 
+def complete_outputs(proposal: Proposal, transcript: str) -> None:
+    """Restore explicitly requested deliverables if the model omits them."""
+    if not proposal.actions:
+        return
+    if re.search(r"\b(?:no|not|never|skip|without|don't|do not)\b", transcript, re.I):
+        return
+    requested = (
+        (r"\b(?:preview|mock[ -]?up)\b", "generate_preview"),
+        (r"\b(?:complete estimate|total cost|cost estimate|calculate the estimate)\b", "calculate_estimate"),
+        (r"\b(?:download|prepare|generate|export)\s+(?:the\s+|a\s+)?(?:complete\s+)?(?:pdf(?: report)?|report)\b", "download_report"),
+    )
+    for pattern, intent in requested:
+        if len(proposal.actions) < 6 and re.search(pattern, transcript, re.I) and not any(item.intent == intent for item in proposal.actions):
+            index = next((i for i, item in enumerate(proposal.actions) if item.intent in
+                          ({"calculate_estimate", "compare_budget", "download_report"} if intent == "generate_preview"
+                           else {"download_report"} if intent == "calculate_estimate" else set())), len(proposal.actions))
+            proposal.actions.insert(index, Action(intent=intent))
+
+
 def plan(request: PlanningRequest, project: dict | None) -> dict:
-    model = os.getenv("FACADE_AGENT_MODEL", "qwen3:4b-instruct").strip()
+    model = os.getenv("FACADE_AGENT_MODEL", "qwen3:1.7b").strip()
     if not model or not CAPACITY.acquire(blocking=False):
         return {"source": "fallback"}
     try:
@@ -76,9 +96,16 @@ def plan(request: PlanningRequest, project: dict | None) -> dict:
         regions = [{"name": region["name"], "category": region["category"],
                     "material": (region.get("assignment") or {}).get("material_id")}
                    for region in project.get("regions", [])[:48]]
-        payload = {"model": model, "stream": False, "think": False, "format": Proposal.model_json_schema(),
-                   "options": {"temperature": 0, "num_ctx": 4096, "num_predict": 550},
-                   "messages": [{"role": "system", "content": INSTRUCTIONS},
+        try:
+            gpu_layers = max(0, min(100, int(os.getenv("FACADE_AGENT_GPU_LAYERS", "0"))))
+        except ValueError:
+            return {"source": "fallback"}
+        contract = ('\nReturn {"actions":[{"intent":"apply_material","region":"Wall","material":"Catalogue name"}],'
+                    '"clarification":""}. Optional action keys: region, material, finish, category, name, value_text, '
+                    'unit, measure, screen, paint. Use sq ft, running ft or ft for unit. Allowed intents: ' + ', '.join(get_args(Intent)))
+        payload = {"model": model, "stream": False, "think": False, "format": "json",
+                   "options": {"temperature": 0, "num_ctx": 3072, "num_predict": 300, "num_gpu": gpu_layers},
+                   "messages": [{"role": "system", "content": INSTRUCTIONS + contract},
                                 {"role": "user", "content": json.dumps({
                                     "request": request.transcript, "recent_user_requests": request.recent,
                                     "selected": request.selected, "regions": regions,
@@ -90,12 +117,13 @@ def plan(request: PlanningRequest, project: dict | None) -> dict:
                        headers={"Content-Type": "application/json"})
         for attempt in range(2):
             try:
-                with LOCAL.open(call, timeout=18 if attempt == 0 else 8) as response:
+                with LOCAL.open(call, timeout=24 if attempt == 0 else 8) as response:
                     raw = json.loads(response.read(65536))
                 proposal = Proposal.model_validate_json(raw["message"]["content"])
                 for action in proposal.actions:
                     if action.intent in NUMERIC and action.value_text.casefold() not in request.transcript.casefold():
                         raise ValueError("Numeric input must be quoted from the current request")
+                complete_outputs(proposal, request.transcript)
                 return {"source": "ollama", **proposal.model_dump(exclude_none=True)}
             except (ValidationError, ValueError, KeyError, TypeError):
                 continue

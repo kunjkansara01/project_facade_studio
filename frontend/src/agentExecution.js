@@ -14,7 +14,7 @@ export async function executeAgent(input, context, services) {
   if (services.plan && actions.some(action => action.intent === 'unsupported') &&
       !actions.some(action => action.message?.includes('cannot delete'))) {
     try {
-      const timeout = AbortSignal.timeout(29_000);
+      const timeout = AbortSignal.timeout(35_000);
       const proposal = await services.plan(context.saved.id, { transcript: input,
         selected: state.project.regions.find(region => region.id === state.selection)?.name || null,
         recent: (context.recent || []).slice(-3) }, signal ? AbortSignal.any([signal, timeout]) : timeout);
