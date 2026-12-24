@@ -6,6 +6,9 @@ import { Calibration } from './editor';
 export const samples = [
   { filename: 'bungalow.jpg', name: 'California bungalow', description: 'Single-storey facade' },
   { filename: 'two-storey.jpg', name: 'Two-storey residence', description: 'Balconies, pillars and railings' },
+  { filename: 'modern-kerala.jpg', name: 'Modern Kerala house', description: 'Contemporary residential exterior' },
+  { filename: 'brick-rowhouse.jpg', name: 'Boston brick rowhouse', description: 'Flat brick facade and tall windows' },
+  { filename: 'traditional-kerala.jpg', name: 'Traditional Kerala house', description: 'Traditional residential exterior' },
 ];
 
 export function Dashboard({ projects, loaded, onCreate, onOpen, onSample }) {

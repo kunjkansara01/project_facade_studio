@@ -226,7 +226,8 @@ def application(data_dir: Path | None = None) -> FastAPI:
 
     @app.get("/samples/{sample}")
     def sample_photo(sample: str):
-        if sample not in ("bungalow.jpg", "two-storey.jpg"):
+        if sample not in ("bungalow.jpg", "two-storey.jpg", "modern-kerala.jpg",
+                          "brick-rowhouse.jpg", "traditional-kerala.jpg"):
             raise HTTPException(404, "This sample could not be found.")
         file = ROOT / "sample_data" / sample
         return FileResponse(file, media_type="image/jpeg")
