@@ -11,6 +11,8 @@ Run on Windows with Python 3.12.10, FastAPI 0.165.1, Pillow 13.0.0, NumPy 2.5.5,
 
 The first API run exposed an argument-order error in the estimate endpoint. It was fixed and the full suite was rerun. Early Playwright runs exposed an imprecise select locator and a Windows loopback port collision. The locator now uses its accessible combobox role. The test port is configurable.
 
+During assistant regression testing, one mobile rerun exceeded the five-second UI expectation while loading the larger two-storey sample. The test now waits for the upload response, checks its HTTP status, and then verifies the visible validation message.
+
 ## Example renovation scenarios
 
 | Sample | Workflow and checks | Saved result |

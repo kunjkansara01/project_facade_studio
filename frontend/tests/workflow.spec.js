@@ -127,7 +127,10 @@ test('two-storey sample supports railing lengths, variants and mobile layout', a
   await page.goto('/');
   await expect(page.getByRole('button', { name: /Two-storey residence/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  const upload = page.waitForResponse(response => response.request().method() === 'POST' &&
+    /^\/api\/projects\/[^/]+\/image$/.test(new URL(response.url()).pathname), { timeout: 20_000 });
   await page.getByRole('button', { name: /Two-storey residence/ }).click();
+  expect((await upload).ok()).toBe(true);
   await expect(page.getByText('Image validated', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Continue to regions' }).click();
   await draw(page, 'Upper porch', 'railing', [[.32,.441],[.67,.441],[.67,.496],[.32,.496]]);
