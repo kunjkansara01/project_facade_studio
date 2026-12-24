@@ -10,11 +10,11 @@ const regionAliases = {
 };
 
 const simple = new Map([
-  [/^(?:list|show) (?:the )?(?:building )?regions$/i, 'list_regions'],
+  [/^(?:list|show(?: me)?) (?:the )?(?:building )?regions$/i, 'list_regions'],
   [/^(?:generate|render|show) (?:a |the |an )?(?:updated )?(?:renovation )?preview$/i, 'generate_preview'],
   [/^(?:calculate|recalculate|estimate) (?:the )?(?:total cost|cost|renovation estimate|estimate)$/i, 'calculate_estimate'],
   [/^(?:show|give me|list) (?:the )?cost breakdown$/i, 'get_cost_breakdown'],
-  [/^save (?:this|the|current) (?:design|project)$/i, 'save_design'],
+  [/^save (?:this|the|current|my current) (?:design|project)$/i, 'save_design'],
   [/^undo(?: (?:my|the) last (?:change|action))?$/i, 'undo_last_action'],
   [/^download (?:the |a )?(?:pdf )?report$/i, 'download_report'],
 ]);
@@ -88,9 +88,14 @@ function parseClause(clause) {
   if (budget && Number.isFinite(parseNumber(budget[1]))) return { intent: 'compare_budget', amount: parseNumber(budget[1]) };
   const theme = clause.match(/^(?:apply|try) (?:a |the )?(modern|minimalist|contemporary|classic|premium|industrial|budget-friendly|natural|earthy) (?:design|theme|style)$/i);
   if (theme) return { intent: 'apply_theme', name: theme[1].toLowerCase() };
-  if (/^(?:(?:what|which) (?:regions|areas|parts).*(?:available|modify)|show me (?:all )?(?:selected )?areas)$/i.test(clause)) return { intent: 'list_regions' };
+  if (/^(?:(?:what|which) (?:regions|areas|parts).*(?:available|modify|change)|show me (?:all )?(?:selected )?areas)$/i.test(clause)) return { intent: 'list_regions' };
   if (/^(?:which|what) .+ (?:currently )?selected$/i.test(clause)) return { intent: 'selected_region' };
   if (/^(?:how much (?:will|does) (?:that|it|this) cost|what(?: is|'s) the total cost)$/i.test(clause)) return { intent: 'calculate_estimate' };
+  if (/^(?:calculate everything|tell me (?:the )?total renovation cost|calculate (?:the )?renovation cost)$/i.test(clause)) return { intent: 'calculate_estimate' };
+  if (/^make (?:it|that material)(?: a little)? cheaper$/i.test(clause)) return { intent: 'recommend_materials' };
+  if (/^help me select (?:a |the )?region$/i.test(clause)) return { intent: 'navigate', screen: 'regions' };
+  const editor = clause.match(/^open (?:the )?(.+) editor$/i);
+  if (editor && !/^region$/i.test(editor[1])) return { intent: 'select_region', region: editor[1] };
   if (/^(?:show|suggest|find)(?: me)? cheaper alternatives$/i.test(clause)) return { intent: 'recommend_materials' };
   if (/^(?:show|list)(?: me)? (?:only )?labou?r (?:charges|costs)$/i.test(clause)) return { intent: 'labour_costs' };
   if (/^which material (?:is costing|costs) the most$/i.test(clause)) return { intent: 'largest_material_cost' };
@@ -130,7 +135,7 @@ function parseClause(clause) {
   return { intent: 'unsupported', message: 'I didn’t recognize that command. Try “List regions”, “Generate a preview”, or one of the examples.' };
 }
 
-export function parseCommand(input) {
+export function splitCommand(input) {
   if (typeof input !== 'string' || !input.trim() || input.length > MAX_COMMAND) {
     throw new Error('Enter an English command up to 500 characters.');
   }
@@ -138,8 +143,10 @@ export function parseCommand(input) {
   const split = new RegExp('(?:\\s*(?:[;!?]|\\.(?!\\d)|,(?!\\d))\\s*|\\s+\\band\\s+(?:then\\s+)?)\\s*(?=' + nextVerb + ')', 'i');
   const clauses = input.trim().split(split).map(part => part.trim().replace(/^(?:(?:and|now|then|okay|ok|please)[, ]+|(?:can|could|would) you (?:please )?)+/i, '').replace(/[.!?]+$/, '').trim());
   if (clauses.length > 6) throw new Error('Send no more than six actions at a time.');
-  return clauses.map(parseClause);
+  return clauses;
 }
+
+export const parseCommand = input => splitCommand(input).map(parseClause);
 
 function normalized(value) {
   return (value || '').trim().toLowerCase().replace(/^(?:the|a|an)\s+/, '').replace(/^["']|["']$/g, '')
@@ -177,7 +184,7 @@ function chooseMaterial(catalogue, region, query, recolor) {
   const key = normalized(query);
   const current = catalogue.find(item => item.id === region.assignment?.material_id);
   const allowed = catalogue.filter(item => item.compatible.includes(region.category) &&
-    (!recolor || item.category === (current?.category || 'Paint')));
+    (!recolor || (current ? item.category === current.category : region.category === 'railing' || item.category === 'Paint')));
   const byName = value => allowed.filter(item => [item.name, item.id, ...(item.voice_aliases || [])]
     .some(alias => normalized(alias) === value));
   const exact = byName(key);

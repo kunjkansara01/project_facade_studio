@@ -17,4 +17,5 @@
 | Concurrent use | Partially implemented | Project state isolated by ID and stale writes rejected. Account ownership is outside the local prototype. |
 | Automatic AI segmentation, masked inpainting, perspective correction | Optional enhancement | [Model evaluation and limitations](LIMITATIONS.md) |
 | Voice and typed renovation commands | Completed and verified | [Command guide](VOICE_ASSISTANT.md) · [Browser and unit test results](TEST_REPORT.md#voice-assistant-verification). Live voice availability depends on the browser. |
+| Conversational project opening and cross-project commands | See current audit | [Implementation audit](IMPLEMENTATION_AUDIT.md) |
 | GitHub publication or hosted prototype | Not implemented | Local repository prepared for submission. Publication requires the owner's authorization. |

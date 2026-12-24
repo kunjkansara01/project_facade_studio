@@ -12,4 +12,6 @@ The versioned planner instructions and schema are in `backend/app/AGENT_INSTRUCT
 | Budget | Estimate, category breakdown, compare budget, request measured alternatives and apply numbered option | Existing estimator produces prices. Missing measurements prevent claiming a budget is met. Numbered options are scoped to a project revision. |
 | Output and history | Preview, download report, undo | Existing service response. Failed operations stop or report partial completion. Undo applies to assistant edits. |
 
+For project opening, exact case-insensitive names take precedence, followed by unique phrase matches and conservative one-character typo matching. “Open the second project” uses the numbered order last shown by **List all projects**. Previous project and design commands use workspace history from the current browser session.
+
 The agent exposes no project deletion, design overwrite, automatic polygon creation, arbitrary API dispatch, or code execution.

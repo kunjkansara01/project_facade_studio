@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { api, download } from './api';
 import { executeAgent } from './agentExecution';
+import { splitCommand } from './agent';
+import { projectCommand, resolveProject } from './projectCommands';
 import { RegionEditor } from './editor';
 import { isOpening, stateChanged } from './model';
 import { Dashboard, EstimateScreen, MaterialsScreen, PreviewScreen, ReportScreen, UploadScreen } from './screens';
@@ -40,6 +42,9 @@ function App() {
   const [voiceOpen, setVoiceOpen] = useState(false);
   const voiceUndo = useRef(null);
   const voiceOptions = useRef(null);
+  const listedProjects = useRef([]);
+  const openedProjects = useRef([]);
+  const [voiceSession, setVoiceSession] = useState(0);
   const lock = useRef(false);
   const main = useRef(null);
   const dirty = Boolean(draft && saved && stateChanged(draft, saved));
@@ -80,14 +85,19 @@ function App() {
     });
   }
 
-  function adopt(project, destination) {
+  function adopt(project, destination, keepAssistant = false) {
     setSaved(project);
     setDraft(project);
     if (destination !== undefined) {
       if (project.id !== draft?.id) {
-        setVoiceOpen(false);
+        if (!keepAssistant) {
+          setVoiceOpen(false);
+          setVoiceSession(value => value + 1);
+        }
         voiceUndo.current = null;
+        voiceOptions.current = null;
       }
+      openedProjects.current = [project.id, ...openedProjects.current.filter(id => id !== project.id)].slice(0, 20);
       setStep(destination);
       setSelected(null);
       setEstimate(null);
@@ -110,12 +120,25 @@ function App() {
     return project;
   }
 
+  async function loadProject(id, destination, keepAssistant = false) {
+    if (dirty) await save();
+    const [project, currentProjects] = await Promise.all([api.get(id), api.projects().catch(() => null)]);
+    if (currentProjects) setProjects(currentProjects);
+    adopt(project, destination ?? (project.image ? 1 : 0), keepAssistant);
+    let restoredEstimate = null;
+    if (project.image && project.regions.some(region => region.assignment)) {
+      try {
+        restoredEstimate = await api.estimate(id);
+        setEstimate(restoredEstimate);
+      } catch (reason) {
+        setError('The project opened, but its estimate could not be refreshed. ' + reason.message);
+      }
+    }
+    return { project, restoredEstimate };
+  }
+
   function open(id, destination) {
-    run('Opening project…', async () => {
-      if (dirty) await save();
-      const project = await api.get(id);
-      adopt(project, destination ?? (project.image ? 1 : 0));
-    });
+    run('Opening project…', () => loadProject(id, destination));
   }
 
   function dashboard() {
@@ -126,6 +149,7 @@ function App() {
       setSaved(null);
       setEstimate(null);
       setVoiceOpen(false);
+      setVoiceSession(value => value + 1);
       voiceUndo.current = null;
       window.scrollTo(0, 0);
     });
@@ -228,8 +252,13 @@ function App() {
   function command(transcript, { signal, recent, progress } = {}) {
     return run('Running assistant command…', async () => {
       try {
-        const clean = transcript.trim().replace(/^(?:(?:now|please|then)[, ]+|(?:can|could) you (?:please )?)+/i, '').replace(/[.!?]+$/, '');
-        const named = clean.match(/^(create|open|rename) (?:a |the |this )?(?:new )?project(?: (?:called|named|to))? (.+)$/i);
+        const [clean, ...remaining] = splitCommand(transcript);
+        const request = projectCommand(clean);
+        const messages = [];
+        let active = draft;
+        let persisted = saved;
+        let currentEstimate = estimate;
+        let switched = false;
         if (/^(?:go (?:back )?to|open|show) (?:the )?(?:project )?dashboard$/i.test(clean)) {
           if (draft) await save();
           setDraft(null);
@@ -239,35 +268,59 @@ function App() {
           voiceOptions.current = null;
           return { messages: ['Opened the project dashboard.'] };
         }
-        if (/^(?:list|show)(?: me)? (?:my |the )?projects$/i.test(clean)) {
+        if (request?.type === 'list') {
           const rows = await api.projects();
           setProjects(rows);
-          return { messages: [rows.length ? 'Your projects include ' + rows.slice(0, 12).map(row => row.name).join(', ') + '.' : 'Create a project to get started.'] };
+          const shown = rows.slice(0, 12);
+          listedProjects.current = shown.map(row => row.id);
+          return { messages: [shown.length ? 'Your projects include ' + shown.map((row, index) => `${index + 1}. ${row.name}`).join(' · ') : 'Create a project to get started.'] };
         }
-        if (named) {
-          const [, verb, rawName] = named;
-          const name = rawName.trim();
-          if (!name || name.length > 80) throw new Error('Use a project name between 1 and 80 characters.');
-          if (verb.toLowerCase() === 'rename') {
+        if (request) {
+          const name = request.query;
+          if (['rename', 'create'].includes(request.type) && (!name || name.length > 80)) throw new Error('Use a project name between 1 and 80 characters.');
+          if (request.type === 'rename') {
             if (!draft) throw new Error('Open the project you want to rename first.');
             adopt(await api.save({ ...draft, name }));
             return { messages: ['Renamed the project to ' + name + '.'] };
           }
-          if (draft) await save();
-          if (verb.toLowerCase() === 'create') {
-            adopt(await api.create(name), 0);
+          if (request.type === 'create') {
+            if (draft) await save();
+            adopt(await api.create(name), 0, true);
             return { messages: ['Created ' + name + '. Upload an exterior photograph to continue.'] };
           }
-          const matches = (await api.projects()).filter(row => row.name.toLowerCase() === name.toLowerCase());
-          if (matches.length !== 1) throw new Error(matches.length ? 'Several projects use that name. Choose one from the project dashboard.' : 'No project has that name. Say “List projects”.');
-          const project = await api.get(matches[0].id);
-          adopt(project, project.image ? 1 : 0);
-          return { messages: ['Opened ' + project.name + '.'] };
+          const rows = await api.projects();
+          setProjects(rows);
+          if (request.type === 'variant') {
+            if (!draft) throw new Error('Open a project before creating a design version.');
+            const source = await save();
+            const stem = source.name.slice(0, 65);
+            let index = 2;
+            while (rows.some(row => row.name.toLowerCase() === `${stem} — design ${index}`.toLowerCase())) index++;
+            const variant = await api.duplicate(source.id, `${stem} — design ${index}`);
+            adopt(variant, variant.image ? 3 : 0, true);
+            return { messages: ['Created and opened ' + variant.name + '.'] };
+          }
+          if (request.type === 'previousVariant' && !draft) throw new Error('Open a project before switching designs.');
+          const family = draft?.variant_of || draft?.id;
+          const pool = request.type === 'previousVariant' ? rows.filter(row => row.id === family || row.variant_of === family) : rows;
+          const matches = resolveProject(pool, name || 'previous project', {
+            listed: listedProjects.current, previous: openedProjects.current, current: draft?.id,
+          });
+          if (matches.length !== 1) return { messages: [matches.length ? 'Which saved project did you mean? ' +
+            matches.map(row => row.name).slice(0, 8).join(', ') + '. Open it by its full name or choose its card.' :
+            'I couldn’t resolve that saved project. Say “List all projects” and choose a name or number.'], failures: 1 };
+          if (signal?.aborted) return { messages: ['Stopped before opening the project.'] };
+          const loadedProject = await loadProject(matches[0].id, undefined, true);
+          active = persisted = loadedProject.project;
+          currentEstimate = loadedProject.restoredEstimate;
+          switched = true;
+          messages.push('Opened ' + active.name + '.');
+          if (!remaining.length) return { messages };
         }
-        if (!draft) return { messages: ['Say “Create project named My exterior” or “List projects”. Then upload an exterior photograph.'] };
-        return await executeAgent(transcript, {
-          draft, saved, selection: selected, catalogue, estimate, history: voiceUndo.current,
-          options: voiceOptions.current, signal, recent, progress,
+        if (!active) return { messages: ['Say “Create project named My exterior” or “List projects”. Then upload an exterior photograph.'] };
+        const result = await executeAgent(switched ? remaining.join('; ') : transcript, {
+          draft: active, saved: persisted, selection: switched ? null : selected, catalogue, estimate: currentEstimate, history: voiceUndo.current,
+          options: voiceOptions.current, signal, recent: switched ? [] : recent, progress,
           names: projects.map(project => project.name),
         }, {
           save: api.save,
@@ -286,6 +339,7 @@ function App() {
           select: setSelected,
           report: async id => download(await api.report(id), 'facade-studio-estimate.pdf'),
         });
+        return { ...result, messages: [...messages, ...result.messages] };
       } catch (reason) {
         return { messages: [reason.message || 'The command could not be completed.'], failures: 1 };
       }
@@ -351,7 +405,7 @@ function App() {
           onOpen={open} onSample={sample => run('Opening sample home…', () => startSample(sample))} />}
       </div>
     </main>
-    <VoiceAssistant key={draft?.id ?? 'dashboard'} project={draft ?? { name: 'Projects' }} selected={draft?.regions.find(region => region.id === selected)}
+    <VoiceAssistant key={voiceSession} project={draft ?? { name: 'Projects' }} selected={draft?.regions.find(region => region.id === selected)}
       busy={busy} open={voiceOpen} onClose={() => {
         setVoiceOpen(false);
         requestAnimationFrame(() => document.querySelector('.voice-open')?.focus());

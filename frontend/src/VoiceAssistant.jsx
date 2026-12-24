@@ -178,11 +178,11 @@ export function VoiceAssistant({ project, selected, busy, open, onClose, onClear
     setProcessing(true);
     setProgress({});
     setVoiceNotice('');
-    setHistory(current => [...current.slice(-38), { speaker: 'You', parts: [text] }]);
+    setHistory(current => [...current.slice(-38), { speaker: 'You', projectId: project.id, parts: [text] }]);
     try {
       const result = await onCommand(text, { signal: controller.signal,
         progress: (index, label, status) => setProgress(current => ({ ...current, [index]: { label, status } })),
-        recent: history.filter(row => row.speaker === 'You').slice(-3).map(row => row.parts[0].slice(0, 300)) });
+        recent: history.filter(row => row.speaker === 'You' && row.projectId === project.id).slice(-3).map(row => row.parts[0].slice(0, 300)) });
       const parts = result?.messages?.length ? result.messages : ['The app is busy. Try that command again.'];
       setHistory(current => [...current, { speaker: 'Assistant', parts }]);
       if (!audio.current.muted && audio.current.open && !speak(parts.join(' ').slice(0, 350))) {
@@ -244,7 +244,7 @@ export function VoiceAssistant({ project, selected, busy, open, onClose, onClear
         {speech.status && <Button onClick={speech.cancel}>Cancel recording</Button>}
         {history.length > 0 && !processing && <Button variant="quiet" onClick={() => { setHistory([]); onClear(); }}>Clear conversation</Button>}
         {history.length > 0 && !processing && !speech.status && <Button variant="quiet" onClick={() => {
-          setInput(history.filter(row => row.speaker === 'You').at(-1)?.parts[0] || '');
+          setInput(history.filter(row => row.speaker === 'You' && row.projectId === project.id).at(-1)?.parts[0] || '');
           composer.current?.focus();
         }}>Retry command</Button>}
         <Button icon="mic" onClick={speech.status ? speech.stop : speech.start}

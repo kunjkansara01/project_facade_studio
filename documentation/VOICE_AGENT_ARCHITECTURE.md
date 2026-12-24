@@ -34,6 +34,8 @@ flowchart LR
 
 ## Provider and control
 
+Project open requests resolve locally against saved project records before any model planning. The loader is shared with the manual dashboard and loads the requested project before dispatching subsequent renovation actions. Numbered references use the last displayed project list. Prior workspace and design references use session history.
+
 The provider uses the Ollama loopback chat endpoint. Set `FACADE_AGENT_MODEL` to an installed model, or set it to an empty string to disable model requests. The verified default is `qwen3:1.7b` with `FACADE_AGENT_GPU_LAYERS=0`. The 4B GPU configuration timed out. GPU inspection reported an RTX 5050 with 8,151 MiB total VRAM and 7,888 MiB free at inspection. The production backend uses its existing Python runtime. The model returns JSON, and Pydantic validates the proposal before the client can execute it.
 
 Only unresolved requests go to the model. The app provides up to three recent user commands, current selection, bounded saved region labels and finish metadata. It sends no photo, polygon coordinates, project database, secrets, or raw recordings. The remote API environment credential was not used. Ollama output is a proposal validated against the schema and dispatched only through known tools. Request limits, one concurrent model call, bounded retry, cancellation before the next action, and revisioned saves protect execution. An in-flight save may finish after cancellation.

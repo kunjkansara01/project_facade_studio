@@ -185,6 +185,7 @@
   {
     "id": "metal",
     "name": "Charcoal Steel",
+    "voice_aliases": ["black metal", "black metal railing", "black metal railings"],
     "category": "Metal railing",
     "description": "Powder-coated metal with evenly spaced bars.",
     "color": "#50555b",

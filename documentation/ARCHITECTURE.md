@@ -128,6 +128,8 @@ sequenceDiagram
 
 The [voice assistant architecture](VOICE_ASSISTANT.md#architecture-and-state) describes the optional browser input layer over the same FastAPI project, preview, estimate, and report routes.
 
+Project cards and voice commands share a workspace loader. It reads the saved project, restores its image and preview links, and recalculates the estimate from saved measurements and finish snapshots.
+
 ## Optional segmentation design
 
 ```mermaid

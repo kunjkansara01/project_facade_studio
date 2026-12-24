@@ -58,6 +58,8 @@ Open a project and select **Assistant**. Type “List regions” or select **Sta
 
 The assistant handles conversational phrasing, project commands, themes and measured budget alternatives. Unresolved requests can use an installed local Ollama model. [Agent user guide](documentation/AGENT_USER_GUIDE.md) · [Architecture and configuration](documentation/VOICE_AGENT_ARCHITECTURE.md) · [Verification](documentation/AGENT_TEST_REPORT.md)
 
+Say “List all projects” followed by “Open the second project”, or say “Open” followed by a saved name. You can follow an open command with renovation actions in the same request. [Implementation audit and demo sequence](documentation/IMPLEMENTATION_AUDIT.md)
+
 ![Actual region editor screenshot](documentation/screenshots/regions.png)
 
 ![Actual before-and-after comparison](documentation/screenshots/preview.png)

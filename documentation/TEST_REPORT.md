@@ -1,5 +1,7 @@
 # Test report
 
+The continuation audit reran 20 backend tests, 70 frontend tests and six Chrome walkthroughs. See the [current matrix and demonstration](IMPLEMENTATION_AUDIT.md) for the reopened-project and cross-project regression coverage.
+
 Run on Windows with Python 3.12.10, FastAPI 0.165.1, Pillow 13.0.0, NumPy 2.5.5, ReportLab 4.5.1, Node.js 24.14.1, and Vite 7.3.8. The RTX 5050 Laptop GPU was detected. Application tests used the CPU workflow.
 
 | Suite | Result | Coverage |

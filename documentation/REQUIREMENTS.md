@@ -24,3 +24,5 @@ The problem statement asks for editable region identification. The development g
 | Automatic detection, pretrained segmentation, masked inpainting, rectification | Enhancement | Manual editor and deterministic renderer are the current implementations | Documented model evaluation | Optional |
 | Hosted deployment and authenticated user accounts | Enhancement | Proposed ownership model in production architecture | Design review | Optional |
 | Action-taking voice and text assistant | Additional phase | Browser recognition, validated command registry and existing project services | Parser and executor unit tests, saved-state and report walkthrough, simulated recognition and failure recovery | Verified with typed commands and simulated speech events |
+
+See the [continuation audit](IMPLEMENTATION_AUDIT.md) for project-opening regression results and the remaining capability gaps.

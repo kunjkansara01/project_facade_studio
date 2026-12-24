@@ -2,6 +2,8 @@
 
 ## Autonomous assistant questions
 
+- **How do voice and manual project opening stay consistent?** Name resolution produces a saved project ID and both entry points call the same workspace loader. An open-then-edit request passes the loaded project into the remaining actions. Numbered references use the order the assistant displayed.
+
 - **How does the model change a project?** It proposes a bounded plan. Pydantic validates the intent and fields, the browser resolves project entities, and the existing revisioned API performs the write.
 - **What happens if the local model is down?** Known commands use the deterministic fast path. Unresolved requests remain in the assistant with a fallback message.
 - **How is a cheaper alternative priced?** The server substitutes each compatible finish for the selected measured region and calls the existing estimator. The result is scoped to the current revision.

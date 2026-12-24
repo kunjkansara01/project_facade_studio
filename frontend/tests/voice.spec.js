@@ -35,6 +35,45 @@ async function command(panel, input, output) {
   await expect(panel.getByRole('log').getByText(output).last()).toBeVisible();
 }
 
+test('opens the reported saved name, resolves the displayed order and edits the newly opened project', async ({ page, request }) => {
+  const original = await projectFixture(request, 'name my exterior');
+  const boston = await projectFixture(request, 'Boston brick rowhouse');
+  const seeded = await (await request.get('/api/projects/' + boston)).json();
+  const setup = await request.put('/api/projects/' + boston, { data: {
+    name: seeded.name, revision: seeded.revision, reference: null, regions: [
+      ...seeded.regions.map(item => item.name === 'Main wall' ? { ...item, override: 100 } : item),
+      { id: '22ccac92-1f74-4bf6-987c-8af040b6f204', name: 'Porch pillar', category: 'pillar', points: rect(.59, .4, .045, .24), override: 28 },
+      { id: '22ccac92-1f74-4bf6-987c-8af040b6f205', name: 'Porch railing', category: 'railing', points: rect(.66, .53, .16, .09), override: 14 },
+    ],
+  } });
+  expect(setup.ok()).toBe(true);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Open Facade Voice Assistant' }).click();
+  const panel = page.getByRole('complementary', { name: 'Facade Voice Assistant' });
+  await command(panel, 'Open name my exterior.', 'Opened name my exterior.');
+  await expect(page.getByRole('heading', { name: 'name my exterior' })).toBeVisible();
+  await command(panel, 'List all projects.', /Your projects include/);
+  const listed = (await (await request.get('/api/projects')).json())[1];
+  await command(panel, 'Open the second project.', 'Opened ' + listed.name + '.');
+  await expect(page.getByRole('heading', { name: listed.name, exact: true })).toBeVisible();
+  await command(panel, 'Open my Boston project, paint the main walls ivory, apply stone cladding to the pillars, change the railings to black metal, generate the preview and calculate the renovation cost.', /Estimated total ₹/);
+  await expect(page.getByRole('heading', { name: 'Boston brick rowhouse' })).toBeVisible();
+  const target = await (await request.get('/api/projects/' + boston)).json();
+  expect(target.regions[0].assignment.material_id).toBe('ivory');
+  expect(target.regions[0].override).toBe(100);
+  expect(target.regions[2].assignment.material_id).toBe('stone');
+  expect(target.regions[3].assignment.material_id).toBe('metal');
+  expect(target.preview_url).toBeTruthy();
+  const pdf = page.waitForEvent('download');
+  await command(panel, 'Save this design and download the report.', 'PDF report downloaded.');
+  expect((await pdf).suggestedFilename()).toBe('facade-studio-estimate.pdf');
+  expect((await (await request.get('/api/projects/' + original)).json()).regions[0].assignment).toBeNull();
+  await command(panel, 'Create another design version.', /Created and opened Boston brick rowhouse — design/);
+  await expect(page.getByRole('heading', { name: /Boston brick rowhouse — design/ })).toBeVisible();
+  await command(panel, 'Switch back to my previous design.', 'Opened Boston brick rowhouse.');
+  await expect(page.getByRole('heading', { name: 'Boston brick rowhouse', exact: true })).toBeVisible();
+});
+
 test('assistant shares active regions, saves measurements and rates, undoes, and downloads the project PDF', async ({ page, request }) => {
   const id = await projectFixture(request, 'Voice commands fixture');
   await page.goto('/');
