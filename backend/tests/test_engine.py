@@ -58,7 +58,8 @@ class GeometryTests(unittest.TestCase):
 class EstimateTests(unittest.TestCase):
     def test_quantity_formulas(self):
         cases = [("sage", 500, "10", "11"), ("sage", 200, "4", "4.4"),
-                 ("tile", 100, "25", "28"), ("stone", 150, "150", "165"), ("glass", 25, "25", "25")]
+                 ("tile", 100, "25", "28"), ("stone", 150, "150", "165"), ("glass", 25, "25", "25"),
+                 ("texture", 100, "100", "108"), ("metal", 20, "20", "20.6"), ("panel", 60, "10", "11")]
         for key, measure, base, required in cases:
             with self.subTest(material=key, measure=measure):
                 self.assertEqual(quantity(measure, CATALOGUE[key]), (Decimal(base), Decimal(required)))
@@ -126,3 +127,9 @@ class ImageTests(unittest.TestCase):
         self.assertTrue(np.any(pixels[owners == 1] != 160))
         self.assertTrue(np.any(pixels[owners == 2] != 160))
         self.assertFalse(np.array_equal(pixels[10, 10], pixels[25, 25]))
+        for key in ("panel", "metal"):
+            with self.subTest(finish=key):
+                finish = render(encode(base), owners, {1: CATALOGUE[key]})
+                sample = np.array(Image.open(io.BytesIO(finish)))
+                self.assertTrue(np.array_equal(sample[owners != 1], np.asarray(base)[owners != 1]))
+                self.assertGreater(len(np.unique(sample[owners == 1], axis=0)), 2)
