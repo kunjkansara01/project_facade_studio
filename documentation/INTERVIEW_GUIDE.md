@@ -1,5 +1,12 @@
 # Interview guide
 
+## Autonomous assistant questions
+
+- **How does the model change a project?** It proposes a bounded plan. Pydantic validates the intent and fields, the browser resolves project entities, and the existing revisioned API performs the write.
+- **What happens if the local model is down?** Known commands use the deterministic fast path. Unresolved requests remain in the assistant with a fallback message.
+- **How is a cheaper alternative priced?** The server substitutes each compatible finish for the selected measured region and calls the existing estimator. The result is scoped to the current revision.
+- **What did you verify about the model?** I inspected the installed model manifests and GPU. Automated tests used injected model responses. Live Qwen inference remains unverified because the approval review was unavailable at test time.
+
 ## 30-second introduction
 
 Facade Studio helps homeowners try exterior finishes on a photo and prepare a renovation budget. I trace the surfaces, assign materials, compare a conceptual preview, and calibrate the photo or enter measured dimensions. The app uses the same backend calculations for the estimate and PDF, and saves the design so I can revise it later.

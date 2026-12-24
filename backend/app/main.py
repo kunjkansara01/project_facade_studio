@@ -15,6 +15,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.staticfiles import StaticFiles
 
 from .catalogue import CATALOGUE, resolve_materials
+from .agent_planner import PlanningRequest, plan
 from .config import MAX_UPLOAD, ROOT
 from .database import EditConflict, MissingProject, Store
 from .estimate import estimate
@@ -113,6 +114,30 @@ def application(data_dir: Path | None = None) -> FastAPI:
     @app.get("/api/projects/{project_id}")
     def get_project(project_id: UUID):
         return public(store.get(str(project_id)))
+
+    @app.post("/api/projects/{project_id}/agent/plan")
+    def agent_plan(project_id: UUID, value: PlanningRequest):
+        return plan(value, store.get(str(project_id)))
+
+    @app.get("/api/projects/{project_id}/agent/alternatives/{region_id}")
+    def agent_alternatives(project_id: UUID, region_id: UUID):
+        regions, reference, materials, owners, overlaps = design(store.get(str(project_id)))
+        region = next((item for item in regions if item.id == region_id), None)
+        if not region:
+            raise HTTPException(404, "Select an existing region first.")
+        key = str(region_id)
+        baseline = estimate(regions, materials, reference, owners, overlaps)
+        current = next((row.get("total") for row in baseline["rows"] if row["region_id"] == key), None)
+        options = []
+        for material in CATALOGUE.values():
+            if region.category not in material.compatible or (key in materials and material.id == materials[key].id):
+                continue
+            result = estimate(regions, {**materials, key: material}, reference, owners, overlaps)
+            row = next(row for row in result["rows"] if row["region_id"] == key)
+            if row.get("total") is not None and (current is None or row["total"] < current):
+                options.append({"region_id": key, "material_id": material.id, "name": material.name,
+                                "total": row["total"], "project_total": result["grand_total"]})
+        return {"current": current, "options": sorted(options, key=lambda item: item["total"])[:3]}
 
     @app.put("/api/projects/{project_id}")
     def save_project(project_id: UUID, value: ProjectUpdate):

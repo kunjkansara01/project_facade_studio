@@ -62,9 +62,11 @@ function spokenInteger(words) {
   return decade >= 0 && digit >= 0 && digit < 10 && words.length <= 2 ? (decade + 2) * 10 + digit : NaN;
 }
 
-function parseNumber(input) {
+export function parseNumber(input) {
   const raw = input.trim().toLowerCase().replace(/^₹\s*/, '')
     .replace(/\s*(?:rupees?|inr|percent(?:age)?|%)$/, '').trim();
+  const scale = raw.match(/^(.+?)\s*(lakhs?|thousand)$/);
+  if (scale) return parseNumber(scale[1]) * (scale[2] === 'thousand' ? 1000 : 100000);
   if (/^[+-]?(?:\d+(?:\.\d+)?|\.\d+|\d{1,3}(?:,\d{2,3})+)(?:\.\d+)?$/.test(raw)) {
     return Number(raw.replaceAll(',', ''));
   }
@@ -79,6 +81,21 @@ function parseNumber(input) {
 }
 
 function parseClause(clause) {
+  const budget = clause.match(/^(?:check|compare|keep (?:it|the cost)) (?:against |under |below |within )?(?:a |the )?(?:budget (?:of )?)?(.+)$/i);
+  if (budget && Number.isFinite(parseNumber(budget[1]))) return { intent: 'compare_budget', amount: parseNumber(budget[1]) };
+  const theme = clause.match(/^(?:apply|try) (?:a |the )?(modern|minimalist|contemporary|classic|premium|industrial|budget-friendly|natural|earthy) (?:design|theme|style)$/i);
+  if (theme) return { intent: 'apply_theme', name: theme[1].toLowerCase() };
+  if (/^(?:(?:what|which) (?:regions|areas|parts).*(?:available|modify)|show me (?:all )?(?:selected )?areas)$/i.test(clause)) return { intent: 'list_regions' };
+  if (/^(?:which|what) .+ (?:currently )?selected$/i.test(clause)) return { intent: 'selected_region' };
+  if (/^(?:how much (?:will|does) (?:that|it|this) cost|what(?: is|'s) the total cost)$/i.test(clause)) return { intent: 'calculate_estimate' };
+  if (/^(?:show|suggest|find)(?: me)? cheaper alternatives$/i.test(clause)) return { intent: 'recommend_materials' };
+  if (/^(?:show|list)(?: me)? (?:only )?labou?r (?:charges|costs)$/i.test(clause)) return { intent: 'labour_costs' };
+  if (/^which material (?:is costing|costs) the most$/i.test(clause)) return { intent: 'largest_material_cost' };
+  if (/^(?:help me renovate my house|show (?:the )?(?:project|design) summary)$/i.test(clause)) return { intent: 'project_summary' };
+  const option = clause.match(/^(?:use|apply) (?:the )?(first|second|third|[123]) option$/i);
+  if (option) return { intent: 'use_option', index: ['first', 'second', 'third'].indexOf(option[1].toLowerCase()) + 1 || Number(option[1]) };
+  const navigation = clause.match(/^(?:open|show(?: me)?|take me to|go to) (?:the )?(material catalogue|estimate|preview|regions|region editor|report(?: screen)?|original photograph|photo)$/i);
+  if (navigation) return { intent: 'navigate', screen: ({ 'material catalogue': 'materials', 'original photograph': 'photo', 'region editor': 'regions', 'report screen': 'report' })[navigation[1].toLowerCase()] || navigation[1].toLowerCase() };
   if (/^(?:please\s+)?(?:delete|reset|remove all|clear all|overwrite|replace the design)\b/i.test(clause)) {
     return { intent: 'unsupported', message: 'This assistant cannot delete, reset, or replace a design. Use the available project controls for changes that require confirmation.' };
   }
@@ -116,7 +133,7 @@ export function parseCommand(input) {
   }
   const nextVerb = '(?:and\\s+)?(?:please\\s+)?(?:select|choose|list|show|apply|add|use|paint|change|set|update|generate|render|recalculate|calculate|estimate|undo|save|download|delete|reset|remove|clear|replace|overwrite)\\b';
   const split = new RegExp('(?:\\s*(?:[;!?]|\\.(?!\\d)|,(?!\\d))\\s*|\\s+\\band\\s+(?:then\\s+)?)\\s*(?=' + nextVerb + ')', 'i');
-  const clauses = input.trim().split(split).map(part => part.replace(/^(?:and\s+)?(?:please\s+)?/i, '').replace(/[.!?]+$/, '').trim());
+  const clauses = input.trim().split(split).map(part => part.trim().replace(/^(?:(?:and|now|then|okay|ok|please)[, ]+|(?:can|could|would) you (?:please )?)+/i, '').replace(/[.!?]+$/, '').trim());
   if (clauses.length > 6) throw new Error('Send no more than six actions at a time.');
   return clauses.map(parseClause);
 }
@@ -216,6 +233,50 @@ function costMessage(result, detail) {
 const defaultDestinations = { generate_preview: 3, calculate_estimate: 4, get_cost_breakdown: 4, download_report: 5 };
 
 const tools = {
+  labour_costs: () => ({ operation: 'estimate', view: 'labour', step: 4 }),
+  largest_material_cost: () => ({ operation: 'estimate', view: 'material', step: 4 }),
+  apply_theme: ({ project, catalogue }, action) => {
+    const palettes = { modern: ['ivory', 'grey-stone', 'metal'], minimalist: ['ivory', 'ivory', 'metal'], contemporary: ['lime', 'tile', 'glass'], classic: ['lime', 'stone', 'metal'], premium: ['ivory', 'stone', 'glass'], industrial: ['sage', 'grey-stone', 'metal'], 'budget-friendly': ['sage', 'sage', 'metal'], natural: ['sage', 'stone', 'metal'], earthy: ['lime', 'stone', 'metal'] };
+    const palette = palettes[action.name];
+    if (!palette) throw new Error('Choose a supported theme.');
+    if (!project.image) return { step: 0, message: 'Upload a photograph before applying a theme.' };
+    if (!project.regions.some(region => !isOpening(region.category))) return { step: 1, message: 'Trace the surfaces before applying a theme.' };
+    const applied = [];
+    const regions = project.regions.map(region => {
+      if (isOpening(region.category)) return region;
+      const id = palette[region.category === 'railing' ? 2 : ['pillar', 'balcony'].includes(region.category) ? 1 : 0];
+      const material = catalogue.find(item => item.id === id && item.compatible.includes(region.category));
+      if (!material) return region;
+      applied.push(region.name + ' gets ' + material.name);
+      return region.assignment?.material_id === id ? region : withMaterial(region, material);
+    });
+    if (!applied.length) throw new Error('No compatible theme finishes are available.');
+    return { patch: { ...project, regions }, step: 3, visual: true, message: 'Applied the ' + action.name + ' theme. ' + applied.join('; ') + '.' };
+  },
+  selected_region: ({ project, selection }) => ({ message: project.regions.find(region => region.id === selection)?.name || 'Select a region first.' }),
+  project_summary: ({ project }) => ({ step: !project.image ? 0 : !project.regions.length ? 1 : undefined,
+    message: !project.image ? 'Upload a photograph to begin.' : !project.regions.length ? 'Trace the walls, railings or other areas you want to renovate.' : 'Your project has ' + project.regions.length + ' traced regions. Tell me the finishes, style or budget you want to explore.' }),
+  navigate: ({ project }, action) => {
+    const step = ['photo', 'regions', 'materials', 'preview', 'estimate', 'report'].indexOf(action.screen);
+    if (step < 0) throw new Error('Choose an available workspace screen.');
+    if (step && !project.image) return { step: 0, message: 'Upload a photograph before opening that screen.' };
+    return { step, operation: step >= 4 ? 'estimate' : undefined, message: 'Opened ' + action.screen + '.' };
+  },
+  remove_material: ({ project, selection }, action) => {
+    const region = selectRegion(project.regions, selection, action.region);
+    return { patch: replaceRegion(project, region, { assignment: null }), selection: region.id, step: 2, visual: true, message: 'Cleared the finish on ' + region.name + '.' };
+  },
+  update_coverage: (state, action) => {
+    requireAmount(action.amount, .001, 100_000, 'Coverage');
+    return updateInput(state, action, 'coverage', 'Coverage', 100_000);
+  },
+  compare_budget: (_state, action) => ({ operation: 'estimate', budget: requireAmount(action.amount, 0, 100_000_000, 'Budget'), step: 4 }),
+  recommend_materials: ({ project, selection }, action) => ({ operation: 'options', region: selectRegion(project.regions, selection, action.region) }),
+  use_option: (state, action) => {
+    const option = state.options?.[action.index - 1];
+    if (!option) throw new Error('Ask for available alternatives first.');
+    return assignMaterial({ ...state, selection: option.region_id }, { intent: 'apply_material', material: option.material_id });
+  },
   list_regions: ({ project }) => ({ message: project.regions.length ?
     'Regions: ' + project.regions.map(region => region.name).join(', ') + '.' : 'There are no regions yet. Draw one in the Regions step.' }),
   select_region: ({ project, selection }, action) => {
@@ -282,7 +343,7 @@ function updateInput(state, action, field, label, max) {
   if (!region.assignment?.inputs) throw new Error('Apply a finish to ' + region.name + ' before editing its rates or wastage.');
   const assignment = { ...region.assignment, inputs: { ...region.assignment.inputs, [field]: amount } };
   return { patch: replaceRegion(state.project, region, { assignment }), selection: region.id, step: 4,
-    message: label + ' for ' + region.name + ' set to ' + (field === 'waste' ? number(amount) + '%' : money(amount)) + '.' };
+    message: label + ' for ' + region.name + ' set to ' + (field === 'waste' ? number(amount) + '%' : field === 'coverage' ? number(amount) : money(amount)) + '.' };
 }
 
 export function registeredAction(state, action) {

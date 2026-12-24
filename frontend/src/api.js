@@ -15,6 +15,8 @@ function json(method, body) {
 const project = id => `/api/projects/${id}`;
 
 export const api = {
+  plan: (id, body, signal) => request(`${project(id)}/agent/plan`, { ...json('POST', body), signal }),
+  alternatives: (id, region) => request(`${project(id)}/agent/alternatives/${region}`),
   projects: () => request('/api/projects'),
   materials: () => request('/api/materials'),
   create: name => request('/api/projects', json('POST', { name })),

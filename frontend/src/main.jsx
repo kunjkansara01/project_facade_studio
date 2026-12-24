@@ -39,6 +39,7 @@ function App() {
   const [notice, setNotice] = useState('');
   const [voiceOpen, setVoiceOpen] = useState(false);
   const voiceUndo = useRef(null);
+  const voiceOptions = useRef(null);
   const lock = useRef(false);
   const main = useRef(null);
   const dirty = Boolean(draft && saved && stateChanged(draft, saved));
@@ -224,14 +225,55 @@ function App() {
     setNotice('Report downloaded.');
   });
 
-  function command(transcript) {
+  function command(transcript, { signal, recent, progress } = {}) {
     return run('Running assistant command…', async () => {
       try {
+        const clean = transcript.trim().replace(/^(?:(?:now|please|then)[, ]+|(?:can|could) you (?:please )?)+/i, '').replace(/[.!?]+$/, '');
+        const named = clean.match(/^(create|open|rename) (?:a |the |this )?(?:new )?project(?: (?:called|named|to))? (.+)$/i);
+        if (/^(?:go (?:back )?to|open|show) (?:the )?(?:project )?dashboard$/i.test(clean)) {
+          if (draft) await save();
+          setDraft(null);
+          setSaved(null);
+          setEstimate(null);
+          voiceUndo.current = null;
+          voiceOptions.current = null;
+          return { messages: ['Opened the project dashboard.'] };
+        }
+        if (/^(?:list|show)(?: me)? (?:my |the )?projects$/i.test(clean)) {
+          const rows = await api.projects();
+          setProjects(rows);
+          return { messages: [rows.length ? 'Your projects include ' + rows.slice(0, 12).map(row => row.name).join(', ') + '.' : 'Create a project to get started.'] };
+        }
+        if (named) {
+          const [, verb, rawName] = named;
+          const name = rawName.trim();
+          if (!name || name.length > 80) throw new Error('Use a project name between 1 and 80 characters.');
+          if (verb.toLowerCase() === 'rename') {
+            if (!draft) throw new Error('Open the project you want to rename first.');
+            adopt(await api.save({ ...draft, name }));
+            return { messages: ['Renamed the project to ' + name + '.'] };
+          }
+          if (draft) await save();
+          if (verb.toLowerCase() === 'create') {
+            adopt(await api.create(name), 0);
+            return { messages: ['Created ' + name + '. Upload an exterior photograph to continue.'] };
+          }
+          const matches = (await api.projects()).filter(row => row.name.toLowerCase() === name.toLowerCase());
+          if (matches.length !== 1) throw new Error(matches.length ? 'Several projects use that name. Choose one from the project dashboard.' : 'No project has that name. Say “List projects”.');
+          const project = await api.get(matches[0].id);
+          adopt(project, project.image ? 1 : 0);
+          return { messages: ['Opened ' + project.name + '.'] };
+        }
+        if (!draft) return { messages: ['Say “Create project named My exterior” or “List projects”. Then upload an exterior photograph.'] };
         return await executeAgent(transcript, {
           draft, saved, selection: selected, catalogue, estimate, history: voiceUndo.current,
+          options: voiceOptions.current, signal, recent, progress,
           names: projects.map(project => project.name),
         }, {
           save: api.save,
+          plan: api.plan,
+          alternatives: api.alternatives,
+          showOptions: options => { voiceOptions.current = options; },
           preview: api.preview,
           estimate: api.estimate,
           duplicate: api.duplicate,
@@ -256,8 +298,8 @@ function App() {
         <Brand onClick={dashboard} />
         <div className="topbar-actions">
           <Button icon="grid" variant="quiet" onClick={dashboard} disabled={Boolean(busy)}>Projects</Button>
-          {draft && <Button icon="mic" className="voice-open" aria-label="Open Facade Voice Assistant" aria-expanded={voiceOpen}
-            onClick={() => setVoiceOpen(true)} disabled={Boolean(busy)}>Assistant</Button>}
+          <Button icon="mic" className="voice-open" aria-label="Open Facade Voice Assistant" aria-expanded={voiceOpen}
+            onClick={() => setVoiceOpen(true)} disabled={Boolean(busy)}>Assistant</Button>
           {draft ? <Button icon="check" variant="primary" disabled={Boolean(busy) || !dirty}
             onClick={() => run('Saving project…', async () => { await save(); setNotice('Project saved.'); })}>Save project</Button> :
             <Button icon="plus" variant="primary" disabled={Boolean(busy)} onClick={() => setDialog({ kind: 'new' })}>New project</Button>}
@@ -309,11 +351,11 @@ function App() {
           onOpen={open} onSample={sample => run('Opening sample home…', () => startSample(sample))} />}
       </div>
     </main>
-    {draft && <VoiceAssistant key={draft.id} project={draft} selected={draft.regions.find(region => region.id === selected)}
+    <VoiceAssistant key={draft?.id ?? 'dashboard'} project={draft ?? { name: 'Projects' }} selected={draft?.regions.find(region => region.id === selected)}
       busy={busy} open={voiceOpen} onClose={() => {
         setVoiceOpen(false);
         requestAnimationFrame(() => document.querySelector('.voice-open')?.focus());
-      }} onCommand={command} />}
+      }} onClear={() => { voiceOptions.current = null; }} onCommand={command} />
     <footer className="site-footer"><span>Facade Studio</span><a href="/docs" target="_blank" rel="noreferrer">API documentation <span aria-hidden="true">↗</span></a></footer>
     {dialog && (dialog.kind === 'replace' ? <Dialog title="Replace the photograph?" onClose={() => setDialog(null)}>
       <p>Replacing this photo clears the region outlines, material assignments and calibration for this design.</p>

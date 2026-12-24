@@ -141,15 +141,17 @@ function speak(text) {
   return true;
 }
 
-export function VoiceAssistant({ project, selected, busy, open, onClose, onCommand }) {
+export function VoiceAssistant({ project, selected, busy, open, onClose, onClear, onCommand }) {
   const [input, setInput] = useState('');
   const [history, setHistory] = useState([]);
   const [processing, setProcessing] = useState(false);
+  const [progress, setProgress] = useState({});
   const [muted, setMuted] = useState(true);
   const [voiceNotice, setVoiceNotice] = useState('');
   const log = useRef(null);
   const composer = useRef(null);
   const running = useRef(false);
+  const execution = useRef(null);
   const audio = useRef({ muted, open });
   const speech = useRecognize((text, final) => {
     if (final && !busy && !running.current && text.length <= MAX_COMMAND) submit(text);
@@ -169,22 +171,28 @@ export function VoiceAssistant({ project, selected, busy, open, onClose, onComma
     const text = value.trim();
     if (!text || text.length > MAX_COMMAND || busy || running.current) return;
     running.current = true;
+    const controller = new AbortController();
+    execution.current = controller;
     speech.dismissFeedback();
     setInput('');
     setProcessing(true);
+    setProgress({});
     setVoiceNotice('');
     setHistory(current => [...current.slice(-38), { speaker: 'You', parts: [text] }]);
     try {
-      const result = await onCommand(text);
+      const result = await onCommand(text, { signal: controller.signal,
+        progress: (index, label, status) => setProgress(current => ({ ...current, [index]: { label, status } })),
+        recent: history.filter(row => row.speaker === 'You').slice(-3).map(row => row.parts[0].slice(0, 300)) });
       const parts = result?.messages?.length ? result.messages : ['The app is busy. Try that command again.'];
       setHistory(current => [...current, { speaker: 'Assistant', parts }]);
-      if (!audio.current.muted && audio.current.open && !speak(parts.join(' '))) {
+      if (!audio.current.muted && audio.current.open && !speak(parts.join(' ').slice(0, 350))) {
         setVoiceNotice('No local English speech voice is available. Responses are shown in text.');
       }
     } catch (error) {
       setHistory(current => [...current, { speaker: 'Assistant', parts: [error.message || 'The command could not be completed.'] }]);
     } finally {
       running.current = false;
+      execution.current = null;
       setProcessing(false);
     }
   }
@@ -222,6 +230,9 @@ export function VoiceAssistant({ project, selected, busy, open, onClose, onComma
       {(speech.status || speech.feedback || processing || voiceNotice) && <p className="voice-status" role="status">
         {processing ? 'Processing command…' : speech.status || speech.feedback || voiceNotice}
       </p>}
+      {processing && Object.values(progress).length > 0 && <ul className="voice-status" aria-label="Command progress">
+        {Object.entries(progress).map(([index, item]) => <li key={index}>{item.status} · {item.label}</li>)}
+      </ul>}
       {speech.status && speech.transcript && <p className="voice-transcript" aria-live="polite">{speech.transcript}</p>}
       <form className="voice-composer" onSubmit={event => { event.preventDefault(); submit(input); }}>
         <input ref={composer} aria-label="Type a command" placeholder="Type a command…" maxLength={MAX_COMMAND}
@@ -229,6 +240,13 @@ export function VoiceAssistant({ project, selected, busy, open, onClose, onComma
         <Button type="submit" variant="primary" disabled={!input.trim() || processing || Boolean(busy || speech.status)}>Send</Button>
       </form>
       <div className="voice-buttons">
+        {processing && <Button onClick={() => execution.current?.abort()}>Stop execution</Button>}
+        {speech.status && <Button onClick={speech.cancel}>Cancel recording</Button>}
+        {history.length > 0 && !processing && <Button variant="quiet" onClick={() => { setHistory([]); onClear(); }}>Clear conversation</Button>}
+        {history.length > 0 && !processing && !speech.status && <Button variant="quiet" onClick={() => {
+          setInput(history.filter(row => row.speaker === 'You').at(-1)?.parts[0] || '');
+          composer.current?.focus();
+        }}>Retry command</Button>}
         <Button icon="mic" onClick={speech.status ? speech.stop : speech.start}
           disabled={!speech.available || processing || Boolean(busy) || speech.status === 'Finishing transcription…'}>
           {speech.status ? 'Stop listening' : 'Start listening'}

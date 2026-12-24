@@ -56,6 +56,8 @@ Set the variables in the shell or copy `.env.example` to `.env` and add `--env-f
 
 Open a project and select **Assistant**. Type “List regions” or select **Start listening** to speak an English command. Try “Select the main wall”, “Change it to beige”, then “Calculate the total cost”. The assistant uses the same project and estimator as the manual controls. [Command list, privacy details and setup](documentation/VOICE_ASSISTANT.md)
 
+The assistant handles conversational phrasing, project commands, themes and measured budget alternatives. Unresolved requests can use an installed local Ollama model. [Agent user guide](documentation/AGENT_USER_GUIDE.md) · [Architecture and configuration](documentation/VOICE_AGENT_ARCHITECTURE.md) · [Verification](documentation/AGENT_TEST_REPORT.md)
+
 ![Actual region editor screenshot](documentation/screenshots/regions.png)
 
 ![Actual before-and-after comparison](documentation/screenshots/preview.png)

@@ -123,3 +123,21 @@ test('voice errors preserve typed commands, final transcripts run, and context r
   await expect(other.getByRole('log').getByText('Selected Main wall.')).toHaveCount(0);
   await command(other, 'Change it to beige.', /Select a region first/);
 });
+
+test('an injected structured plan updates the live design and quotes measured alternatives', async ({ page, request }) => {
+  const id = await projectFixture(request, 'Planner integration fixture');
+  await page.route('**/agent/plan', route => route.fulfill({ json: { source: 'ollama', actions: [
+    { intent: 'apply_material', region: 'Balcony', material: 'Splitface Sandstone' },
+    { intent: 'generate_preview' }, { intent: 'calculate_estimate' },
+  ] } }));
+  await page.goto('/');
+  const panel = await openAssistant(page, 'Planner integration fixture');
+  await command(panel, 'I would love a natural stone look across the balcony.', 'Renovation preview generated.');
+  await command(panel, 'Set area for Balcony to 50 square feet.', 'Set Balcony to 50 sq ft.');
+  await command(panel, 'Show cheaper alternatives.', /for Balcony/);
+  await command(panel, 'Use the second option.', /Applied .* to Balcony/);
+  await command(panel, 'Check budget of ₹100000.', /Illustrative budget.*is met/);
+  const saved = await (await request.get('/api/projects/' + id)).json();
+  expect(saved.regions[1].assignment.material_id).not.toBe('stone');
+  expect(saved.regions[1].override).toBe(50);
+});
