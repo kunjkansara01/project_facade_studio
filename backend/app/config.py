@@ -9,7 +9,7 @@ MAX_UPLOAD = int(os.getenv("FACADE_MAX_UPLOAD_MB", "15")) * 1024 * 1024
 MAX_STATE = 384 * 1024
 PROCESSING_EDGE = 1440
 
-PUBLIC_ORIGIN = os.getenv("FACADE_PUBLIC_ORIGIN", "").rstrip("/")
+PUBLIC_ORIGIN = (os.getenv("FACADE_PUBLIC_ORIGIN") or os.getenv("RENDER_EXTERNAL_URL", "")).rstrip("/")
 if PUBLIC_ORIGIN:
     public_url = urlsplit(PUBLIC_ORIGIN)
     if public_url.scheme != "https" or not public_url.hostname or public_url.netloc != public_url.hostname or public_url.path or public_url.query or public_url.fragment:

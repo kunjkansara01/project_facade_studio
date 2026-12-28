@@ -1,4 +1,5 @@
 """Isolate anonymous hosted demo workspaces by a signed browser cookie."""
+from asyncio import Semaphore
 from functools import lru_cache
 from hmac import compare_digest, digest
 from secrets import token_hex
@@ -21,6 +22,7 @@ class HostedWorkspace:
         self.store = store
         self.secret = secret
         self.initialize_lock = Lock()
+        self.image_slot = Semaphore(1)
 
     def signature(self, identifier: str) -> str:
         return digest(self.secret, identifier.encode("ascii"), "sha256").hex()
@@ -61,6 +63,13 @@ class HostedWorkspace:
         try:
             if project_api:
                 await run_in_threadpool(self.initialize, identifier)
-            await self.app(scope, receive, send)
+            workload = path.endswith(("/image", "/preview", "/estimate", "/report")) or (
+                "/mask" in path or "/agent/alternatives/" in path
+            )
+            if project_api and workload:
+                async with self.image_slot:
+                    await self.app(scope, receive, send)
+            else:
+                await self.app(scope, receive, send)
         finally:
             workspace_directory.reset(token)

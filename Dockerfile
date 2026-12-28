@@ -8,8 +8,8 @@ RUN npm run build
 FROM python:3.12-slim
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 FACADE_DATA_DIR=/var/lib/facade
-COPY backend/requirements.txt ./requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt \
+COPY backend/requirements.txt backend/requirements-hosted.txt ./
+RUN pip install --no-cache-dir -r requirements.txt -r requirements-hosted.txt \
     && useradd --uid 10001 --no-create-home facade \
     && install -d -o facade -g facade /var/lib/facade
 COPY backend/app ./backend/app

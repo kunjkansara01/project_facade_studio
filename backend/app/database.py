@@ -70,6 +70,12 @@ class Store:
                 );
             """)
 
+    def store_media(self, value: bytes) -> bytes | str:
+        return value
+
+    def load_media(self, value) -> bytes:
+        return value
+
     def select(self, db, project_id: str) -> dict:
         row = db.execute("""
             SELECT p.*, i.metadata, o.revision AS preview_revision
@@ -145,12 +151,15 @@ class Store:
     def image(self, image_id: str, original: bool = False) -> bytes:
         column = "original" if original else "processed"
         with self.connect() as db:
-            return db.execute(f"SELECT {column} FROM images WHERE id = ?", (image_id,)).fetchone()[0]
+            row = db.execute(f"SELECT {column} AS media FROM images WHERE id = ?", (image_id,)).fetchone()
+        return self.load_media(row["media"])
 
     def replace_image(self, project_id: str, revision: int, raw: bytes, processed: bytes, metadata: dict) -> dict:
         image_id = str(uuid4())
+        original, prepared = self.store_media(raw), self.store_media(processed)
         with self.connect() as db:
-            db.execute("INSERT INTO images VALUES (?, ?, ?, ?)", (image_id, raw, processed, json.dumps(metadata)))
+            db.execute("INSERT INTO images (id, original, processed, metadata) VALUES (?, ?, ?, ?)",
+                       (image_id, original, prepared, json.dumps(metadata)))
             self.change(db, project_id, revision, {
                 "image_id": image_id, "design": '{"regions":[],"reference":null}', "snapshots": "{}",
             })
@@ -160,17 +169,23 @@ class Store:
         if column not in {"preview", "owners"}:
             raise ValueError("Invalid output type.")
         with self.connect() as db:
-            row = db.execute(f"SELECT {column} FROM outputs WHERE project_id = ? AND revision = ?",
+            row = db.execute(f"SELECT {column} AS media FROM outputs WHERE project_id = ? AND revision = ?",
                              (project_id, revision)).fetchone()
-            return row[0] if row else None
+        return self.load_media(row["media"]) if row else None
 
     def save_output(self, project_id: str, revision: int, image: bytes, owners: bytes):
+        preview, mask = self.store_media(image), self.store_media(owners)
         with self.connect() as db:
+            self.lock_project(db, project_id, revision)
             result = db.execute("""
                 INSERT INTO outputs (project_id, revision, preview, owners)
                 SELECT id, revision, ?, ? FROM projects WHERE id = ? AND revision = ?
                 ON CONFLICT(project_id) DO UPDATE SET revision = excluded.revision,
                 preview = excluded.preview, owners = excluded.owners
-            """, (image, owners, project_id, revision))
+            """, (preview, mask, project_id, revision))
             if not result.rowcount:
                 raise EditConflict
+
+    def lock_project(self, db, project_id: str, revision: int):
+        # SQLite serializes writes for the upsert statement.
+        pass

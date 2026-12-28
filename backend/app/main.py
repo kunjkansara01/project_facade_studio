@@ -64,7 +64,11 @@ def design(project: dict):
 
 
 def application(data_dir: Path | None = None) -> FastAPI:
-    store = Store(data_dir) if data_dir is not None else Store()
+    if data_dir is None and os.getenv("FACADE_DATABASE_URL"):
+        from .postgres import PostgresStore
+        store = PostgresStore.from_environment()
+    else:
+        store = Store(data_dir) if data_dir is not None else Store()
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -186,10 +190,12 @@ def application(data_dir: Path | None = None) -> FastAPI:
                 raise HTTPException(413, f"Choose a photo under {MAX_UPLOAD / 1024**2:g} MB.")
             raw.extend(part)
         try:
-            processed, metadata = await run_in_threadpool(prepare, bytes(raw))
+            original = bytes(raw)
+            del raw
+            processed, metadata = await run_in_threadpool(prepare, original)
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
-        saved = await run_in_threadpool(store.replace_image, key, revision, bytes(raw), processed, metadata)
+        saved = await run_in_threadpool(store.replace_image, key, revision, original, processed, metadata)
         return public(saved)
 
     @app.get("/api/projects/{project_id}/image")

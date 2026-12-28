@@ -26,10 +26,10 @@ def prepare(raw: bytes) -> tuple[bytes, dict]:
                 raise ValueError("The image exceeds 36 megapixels. Resize it and try again.")
             check.verify()
         with Image.open(io.BytesIO(raw)) as source:
-            oriented = ImageOps.exif_transpose(source)
-            if min(oriented.size) < 240 or max(oriented.size) < 480:
+            if min(source.size) < 240 or max(source.size) < 480:
                 raise ValueError("Use an image at least 480 px on its long side and 240 px on its short side.")
-            oriented.thumbnail((PROCESSING_EDGE, PROCESSING_EDGE))
+            source.thumbnail((PROCESSING_EDGE, PROCESSING_EDGE))
+            oriented = ImageOps.exif_transpose(source)
             if "A" in oriented.getbands() or "transparency" in oriented.info:
                 rgba = oriented.convert("RGBA")
                 background = Image.new("RGBA", rgba.size, "white")

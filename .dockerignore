@@ -8,6 +8,7 @@
 !frontend/src/**
 !backend/
 !backend/requirements.txt
+!backend/requirements-hosted.txt
 !backend/app/
 !backend/app/**
 backend/app/**/__pycache__/
