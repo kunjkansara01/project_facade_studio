@@ -1,8 +1,10 @@
 # Facade Studio
 
-Facade Studio helps homeowners compare exterior finishes on a house photo and turn a design into an itemized material and labour estimate. It is a local prototype for the E2M Solutions AI Engineer Intern assignment.
+Facade Studio helps homeowners compare exterior finishes on a house photo and turn a design into an itemized material and labour estimate. It is a prototype for the E2M Solutions AI Engineer Intern assignment.
 
-[Assignment requirements](documentation/REQUIREMENTS.md) ∑ [Architecture and diagrams](documentation/ARCHITECTURE.md) ∑ [Test report](documentation/TEST_REPORT.md) ∑ [Demo script](documentation/DEMO_WALKTHROUGH.md) ∑ [Deployment and submission checks](documentation/FINAL_SUBMISSION.md)
+[Open the hosted demo](https://facade-studio-kunj.onrender.com/)
+
+[Assignment requirements](documentation/REQUIREMENTS.md) ¬∑ [Architecture and diagrams](documentation/ARCHITECTURE.md) ¬∑ [Test report](documentation/TEST_REPORT.md) ¬∑ [Demo script](documentation/DEMO_WALKTHROUGH.md) ¬∑ [Deployment and submission checks](documentation/FINAL_SUBMISSION.md)
 
 ![Facade Studio dashboard](documentation/screenshots/dashboard.png)
 
@@ -54,11 +56,11 @@ Set the variables in the shell or copy `.env.example` to `.env` and add `--env-f
 
 ### Facade Voice Assistant
 
-Open a project and select **Assistant**. Type ìList regionsî or select **Start listening** to speak an English command. Try ìSelect the main wallî, ìChange it to beigeî, then ìCalculate the total costî. The assistant uses the same project and estimator as the manual controls. [Command list, privacy details and setup](documentation/VOICE_ASSISTANT.md)
+Open a project and select **Assistant**. Type ‚ÄúList regions‚Äù or select **Start listening** to speak an English command. Try ‚ÄúSelect the main wall‚Äù, ‚ÄúChange it to beige‚Äù, then ‚ÄúCalculate the total cost‚Äù. The assistant uses the same project and estimator as the manual controls. [Command list, privacy details and setup](documentation/VOICE_ASSISTANT.md)
 
-The assistant handles conversational phrasing, project commands, themes and measured budget alternatives. Unresolved requests can use an installed local Ollama model. [Agent user guide](documentation/AGENT_USER_GUIDE.md) ∑ [Architecture and configuration](documentation/VOICE_AGENT_ARCHITECTURE.md) ∑ [Verification](documentation/AGENT_TEST_REPORT.md)
+The assistant handles conversational phrasing, project commands, themes and measured budget alternatives. Unresolved requests can use an installed local Ollama model. [Agent user guide](documentation/AGENT_USER_GUIDE.md) ¬∑ [Architecture and configuration](documentation/VOICE_AGENT_ARCHITECTURE.md) ¬∑ [Verification](documentation/AGENT_TEST_REPORT.md)
 
-Say ìList all projectsî followed by ìOpen the second projectî, or say ìOpenî followed by a saved name. You can follow an open command with renovation actions in the same request. [Implementation audit and demo sequence](documentation/IMPLEMENTATION_AUDIT.md)
+Say ‚ÄúList all projects‚Äù followed by ‚ÄúOpen the second project‚Äù, or say ‚ÄúOpen‚Äù followed by a saved name. You can follow an open command with renovation actions in the same request. [Implementation audit and demo sequence](documentation/IMPLEMENTATION_AUDIT.md)
 
 ![Actual region editor screenshot](documentation/screenshots/regions.png)
 
@@ -85,13 +87,13 @@ Pillow checks the true file format, decodes the photo, normalizes EXIF orientati
 
 The user traces regions manually. A scanline algorithm samples pixel centres inside each polygon. A pixel belongs to at most one visible region. Window and door openings take priority, followed by later drawn surfaces on overlaps. The resulting label map provides a binary mask for each region. Pillow and NumPy apply the finish inside its mask, using local luminance to retain shading and a reduced blend near edges. The lossless PNG preserves every working-image pixel outside the assigned masks.
 
-Calibration uses **ft per pixel = reference feet ˜ pixel distance**. **Area = net mask pixel count ◊ scale≤**. Railing length uses the visible horizontal projection in pixels ◊ scale. Enter the actual net measurement for hidden faces, angled or turning railings, and surfaces on another plane. For a measured pillar, enter exposed perimeter ◊ height. The estimate labels direct, actual-reference, and assumed-reference measurements separately.
+Calibration uses **ft per pixel = reference feet √∑ pixel distance**. **Area = net mask pixel count √ó scale¬≤**. Railing length uses the visible horizontal projection in pixels √ó scale. Enter the actual net measurement for hidden faces, angled or turning railings, and surfaces on another plane. For a measured pillar, enter exposed perimeter √ó height. The estimate labels direct, actual-reference, and assumed-reference measurements separately.
 
 ## Quantities and costs
 
-- **Base quantity** = net measure ◊ coats ˜ coverage. Coverage is area per litre, area per piece, or installed measure per supply unit.
-- **Required quantity** = base quantity ◊ (1 + waste % ˜ 100). Round whole tiles and panels up. Paint, cladding, and running feet retain fractional quantities.
-- **Material cost** = required quantity ◊ material rate. **Labour cost** = net installed area or length ◊ labour rate.
+- **Base quantity** = net measure √ó coats √∑ coverage. Coverage is area per litre, area per piece, or installed measure per supply unit.
+- **Required quantity** = base quantity √ó (1 + waste % √∑ 100). Round whole tiles and panels up. Paint, cladding, and running feet retain fractional quantities.
+- **Material cost** = required quantity √ó material rate. **Labour cost** = net installed area or length √ó labour rate.
 - Costs round per line to two decimals. Category and grand totals sum the rounded costs. Rates are illustrative INR values and exclude taxes, scaffolding, transportation, contingency, and site-specific costs.
 
 A 500 sq ft wall with two coats, 100 sq ft/L coverage and 10% waste requires 11 L. At INR 350/L and INR 20/sq ft labour, the material cost is INR 3,850 and the labour cost is INR 10,000. The estimate and PDF use the same backend calculation.
@@ -130,6 +132,8 @@ The hosted Docker service can store project metadata in PostgreSQL and originals
 
 Set `FACADE_DATABASE_URL` to a Neon PostgreSQL connection string for the dedicated project owner. The app requires verified TLS, creates a NOLOGIN runtime role at startup and switches to that role for workspace queries. PostgreSQL row policies scope each query to the signed workspace. Set `FACADE_S3_ENDPOINT`, `FACADE_S3_REGION`, `FACADE_S3_BUCKET`, `FACADE_S3_ACCESS_KEY` and `FACADE_S3_SECRET_KEY` for a private bucket and scoped S3 credential. Set a stable, random `FACADE_SESSION_SECRET` in Render's secret environment. Render supplies `RENDER_EXTERNAL_URL` and `PORT`. Choose Docker and Free, leave persistent disks disabled and set the health check to `/api/health`.
 
-New hosted data starts in an empty workspace. Only explicitly selected, cleared-for-publication demo projects should be copied from a local installation. Photos and reports require the same workspace cookie as project data. The hosted assistant uses its deterministic planner and compatible browser speech features. Production URL and redeploy verification are pending.
+New hosted data starts in an empty workspace. Only explicitly selected, cleared-for-publication demo projects should be copied from a local installation. Photos and reports require the same workspace cookie as project data. The hosted assistant uses its deterministic planner and compatible browser speech features. The [live HTTPS service](https://facade-studio-kunj.onrender.com/) runs the Docker app on Render Free in Ohio. PostgreSQL and the private media bucket run in the same region on Neon Free. The service reopened a saved sample project after a redeploy, and the original and preview matched their pre-deploy SHA-256 checksums. A fresh browser starts with an empty workspace.
 
-Render Free provides 512 MB and 0.1 CPU. The original Windows benchmark used 184 MiB peak RSS for two full fixture workflows and reached 421 MiB after preparing a 36 MP PNG. The hosted path serializes image-heavy requests, and preprocessing resizes before applying EXIF orientation. Windows RSS is a baseline rather than a measurement from the hosted Linux container.
+Render may take about a minute to start after 15 minutes of inactivity. Render and Neon suspend or limit free resources when applicable quotas are reached. The workspace cookie lasts seven days, so use the same browser to revisit saved projects during that period. Local SQLite workspaces and user photos were kept local.
+
+Render Free provides 512 MB and 0.1 CPU. The Windows benchmark used 184 MiB peak RSS and 4.53 CPU seconds for two full fixture workflows. Peak RSS reached 421 MiB after preparing a synthetic 36 MP PNG. The hosted path serializes image-heavy requests, and preprocessing resizes before applying EXIF orientation. Windows RSS is a baseline rather than a measurement from the hosted Linux container. A live 36 MP PNG upload on Render Free also completed and returned its original byte-for-byte.

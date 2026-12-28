@@ -4,12 +4,12 @@
 
 | Deliverable | Status | Remaining evidence |
 |---|---|---|
-| Public HTTPS application | Pending | Deploy the container to an approved host with persistent storage, then verify anonymous access and the workflow on the deployed URL. |
-| Public GitHub repository | Pending | Complete GitHub browser sign-in, create the repository, push the reviewed revision and verify it while signed out. |
+| Public HTTPS application | [Live and verified](https://facade-studio-kunj.onrender.com/) | Render Free with Neon Free PostgreSQL and a private media bucket. Original and preview checksums matched after a redeploy. |
+| Public GitHub repository | [Public](https://github.com/kunjkansara01/project_facade_studio) | The hosted service builds from the public repository. |
 | Drive source archive | Pending | Download the final revision from GitHub, check its contents, rename it `Kunj_Kansara_Facade_Studio_Source_Code.zip`, upload it to Drive and verify viewer download while signed out. |
 | Drive demonstration | Pending | Record a narrated 5–8 minute walkthrough with a real microphone segment, upload `Kunj_Kansara_Facade_Studio_Demo.mp4` and verify viewer playback while signed out. |
 
-The repository contains the local validation evidence below. Public acceptance and employer submission are pending.
+The repository contains the local validation evidence below. See the [hosted setup and checks](../README.md#render-free-and-neon-free). Employer submission is pending.
 
 ## Container deployment
 
@@ -34,8 +34,8 @@ After deployment, open the public address in a signed-out browser. Create a samp
 | Vite production build | Passed. |
 | Chrome browser tests | 6 passed in 1.6 minutes with an isolated database. Covered manual editing, reopen, estimate and PDF, demo fixtures, the reported name-matching regression, contextual assistant actions and mobile layout. Speech used transcript input or a test fixture. |
 | Credential scan | No common credential signatures found in tracked Git history. The check was pattern based. |
-| Container build | Blocked locally because the Docker Desktop Linux engine was unavailable. |
-| Public browser, physical microphone and signed-out link checks | Pending. |
+| Container build | Passed on Render. The local Docker Desktop Linux engine was unavailable. |
+| Public browser and physical microphone | Public browser and typed or simulated speech transcript tests ran on Render. A physical microphone remains pending. |
 
 ## Demo recording
 
