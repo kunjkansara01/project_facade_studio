@@ -2,7 +2,7 @@
 
 Facade Studio helps homeowners compare exterior finishes on a house photo and turn a design into an itemized material and labour estimate. It is a local prototype for the E2M Solutions AI Engineer Intern assignment.
 
-[Assignment requirements](documentation/REQUIREMENTS.md) · [Architecture and diagrams](documentation/ARCHITECTURE.md) · [Test report](documentation/TEST_REPORT.md) · [Demo script](documentation/DEMO_WALKTHROUGH.md)
+[Assignment requirements](documentation/REQUIREMENTS.md) · [Architecture and diagrams](documentation/ARCHITECTURE.md) · [Test report](documentation/TEST_REPORT.md) · [Demo script](documentation/DEMO_WALKTHROUGH.md) · [Deployment and submission checks](documentation/FINAL_SUBMISSION.md)
 
 ![Facade Studio dashboard](documentation/screenshots/dashboard.png)
 

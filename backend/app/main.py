@@ -1,9 +1,11 @@
 """REST API and production frontend for Facade Studio."""
 import io
 import logging
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 from uuid import UUID
+from urllib.parse import urlsplit
 
 import numpy as np
 from fastapi import FastAPI, HTTPException, Query, Request, Response
@@ -16,11 +18,12 @@ from starlette.staticfiles import StaticFiles
 
 from .catalogue import CATALOGUE, resolve_materials
 from .agent_planner import PlanningRequest, plan
-from .config import MAX_UPLOAD, ROOT
+from .config import MAX_UPLOAD, PUBLIC_ORIGIN, ROOT
 from .database import EditConflict, MissingProject, Store
 from .estimate import estimate
 from .geometry import rasterize
 from .http_policy import RequestPolicy, problem
+from .hosted_workspace import HostedWorkspace
 from .images import encode, prepare, render
 from .report import create_report
 from .schemas import Material, ProjectName, ProjectUpdate, Reference, Region
@@ -71,7 +74,11 @@ def application(data_dir: Path | None = None) -> FastAPI:
     app = FastAPI(title="Facade Studio", version="1.0.0", lifespan=lifespan,
                   description="Local exterior renovation preview and advisory estimate API.")
     app.add_middleware(RequestPolicy)
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
+    hosts = ["127.0.0.1", "localhost", "testserver"]
+    if PUBLIC_ORIGIN:
+        hosts = [urlsplit(PUBLIC_ORIGIN).hostname]
+        app.add_middleware(HostedWorkspace, store=store, secret=os.environ["FACADE_SESSION_SECRET"].encode())
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
 
     @app.exception_handler(RequestValidationError)
     async def invalid(_request, exc):
@@ -117,6 +124,9 @@ def application(data_dir: Path | None = None) -> FastAPI:
 
     @app.post("/api/projects/{project_id}/agent/plan")
     def agent_plan(project_id: UUID, value: PlanningRequest):
+        if PUBLIC_ORIGIN:
+            store.get(str(project_id))
+            return {"source": "fallback"}
         return plan(value, store.get(str(project_id)))
 
     @app.get("/api/projects/{project_id}/agent/alternatives/{region_id}")

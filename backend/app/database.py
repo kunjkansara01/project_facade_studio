@@ -2,11 +2,14 @@
 import json
 import sqlite3
 from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 from uuid import uuid4
 
 from .config import DATA
 from .schemas import ProjectUpdate
+
+workspace_directory: ContextVar[Path | None] = ContextVar("workspace_directory", default=None)
 
 
 class MissingProject(Exception):
@@ -20,7 +23,9 @@ class EditConflict(Exception):
 class Store:
     def __init__(self, directory: Path = DATA):
         self.directory = directory
-        self.path = directory / "facade.sqlite3"
+    @property
+    def path(self) -> Path:
+        return (workspace_directory.get() or self.directory) / "facade.sqlite3"
 
     @contextmanager
     def connect(self):
@@ -34,7 +39,7 @@ class Store:
             connection.close()
 
     def initialize(self):
-        self.directory.mkdir(parents=True, exist_ok=True)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.connect() as db:
             db.execute("PRAGMA journal_mode = WAL")
             db.executescript("""

@@ -5,7 +5,7 @@ from starlette.datastructures import Headers, MutableHeaders
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from .config import MAX_STATE, MAX_UPLOAD
+from .config import MAX_STATE, MAX_UPLOAD, PUBLIC_ORIGIN
 
 LOCAL_ORIGIN = re.compile(r"https?://(?:localhost|127\.0\.0\.1)(?::\d{1,5})?")
 
@@ -38,8 +38,8 @@ class RequestPolicy:
 
         headers = Headers(scope=scope)
         origin = headers.get("origin")
-        if origin and not LOCAL_ORIGIN.fullmatch(origin):
-            await problem(403, "Open Facade Studio directly on the local machine.")(scope, receive, protected_send)
+        if (PUBLIC_ORIGIN and origin != PUBLIC_ORIGIN) or (not PUBLIC_ORIGIN and origin and not LOCAL_ORIGIN.fullmatch(origin)):
+            await problem(403, "Open Facade Studio at its configured address before making changes.")(scope, receive, protected_send)
             return
 
         # The upload route streams and bounds binary data itself.
