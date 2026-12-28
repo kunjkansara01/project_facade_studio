@@ -1,5 +1,10 @@
 async function request(path, options = {}) {
-  const response = await fetch(path, options);
+  let response = await fetch(path, options);
+  if (!options.method && [502, 503, 504].includes(response.status)) {
+    await response.body?.cancel();
+    await new Promise(resolve => setTimeout(resolve, 750));
+    response = await fetch(path, options);
+  }
   const content = response.headers.get('content-type') || '';
   if (!response.ok) {
     const problem = content.includes('json') ? await response.json() : {};
