@@ -4,7 +4,9 @@ import { Button, Icon } from './ui';
 
 function PhotoEditor({ image, regions = [], selected, points = [], reference = [], mode, onPoint, onSelect, onMove }) {
   const drag = useRef(null);
+  const [photo, setPhoto] = useState(null);
   const [moving, setMoving] = useState(null);
+  const ready = photo?.url === image.url && photo.loaded;
   const pointString = coordinates => coordinates.map(point => point.map(value => value * 1000).join(',')).join(' ');
   const locate = event => relativePoint(event.currentTarget.getBoundingClientRect(), event.clientX, event.clientY);
   const pick = event => {
@@ -37,8 +39,11 @@ function PhotoEditor({ image, regions = [], selected, points = [], reference = [
     className={editable ? 'vertex editable' : 'vertex'} data-vertex={editable ? index : undefined} />;
   return <div className="photo-editor">
     <img draggable="false" src={image.url} width={image.width} height={image.height}
+      onLoad={() => setPhoto({ url: image.url, loaded: true })}
+      onError={() => setPhoto({ url: image.url, loaded: false })}
       alt="House exterior for tracing and measuring" />
-    <svg data-testid="photo-editor" viewBox="0 0 1000 1000" preserveAspectRatio="none" className={mode || ''}
+    {!ready && <p role="status">{photo?.url === image.url ? 'The photo could not be loaded.' : 'Loading photo for tracing...'}</p>}
+    {ready && <svg data-testid="photo-editor" viewBox="0 0 1000 1000" preserveAspectRatio="none" className={mode || ''}
       onPointerDown={pick} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish}>
       {regions.map(region => {
         const active = region.id === selected;
@@ -54,7 +59,7 @@ function PhotoEditor({ image, regions = [], selected, points = [], reference = [
       {points.map((point, index) => vertex(point, index))}
       {reference.length > 0 && <polyline className="reference-path" points={pointString(reference)} vectorEffect="non-scaling-stroke" />}
       {reference.map((point, index) => vertex(point, index))}
-    </svg>
+    </svg>}
   </div>;
 }
 
