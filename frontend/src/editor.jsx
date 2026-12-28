@@ -36,7 +36,8 @@ function PhotoEditor({ image, regions = [], selected, points = [], reference = [
     rx={6 * 1000 / image.width} ry={6 * 1000 / image.height}
     className={editable ? 'vertex editable' : 'vertex'} data-vertex={editable ? index : undefined} />;
   return <div className="photo-editor">
-    <img draggable="false" src={image.url} alt="House exterior for tracing and measuring" />
+    <img draggable="false" src={image.url} width={image.width} height={image.height}
+      alt="House exterior for tracing and measuring" />
     <svg data-testid="photo-editor" viewBox="0 0 1000 1000" preserveAspectRatio="none" className={mode || ''}
       onPointerDown={pick} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish}>
       {regions.map(region => {
