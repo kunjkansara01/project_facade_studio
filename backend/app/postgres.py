@@ -73,10 +73,11 @@ class PostgresStore(Store):
         return cls(os.environ["FACADE_DATABASE_URL"], client, os.environ["FACADE_S3_BUCKET"])
 
     def open_database(self):
+        import certifi
         import psycopg
         from psycopg.rows import dict_row
 
-        return psycopg.connect(self.url, sslmode="verify-full", sslrootcert="system",
+        return psycopg.connect(self.url, sslmode="verify-full", sslrootcert=certifi.where(),
                                connect_timeout=10, prepare_threshold=None, row_factory=dict_row)
 
     def initialize(self):
